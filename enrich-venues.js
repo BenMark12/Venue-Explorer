@@ -65,9 +65,45 @@ Return this exact JSON structure:
 Be accurate. If you are not confident a venue is on the Michelin guide or World's 50 Best, set listed to false. Only include factual information you are confident about.
 `;
 
+// Same content as HOTEL_ENRICHMENT_PROMPT in functions/index.js — keep in sync.
+const HOTEL_ENRICHMENT_PROMPT = (name, type, location) => `
+You are a hotel research assistant. For the hotel below, provide structured information in valid JSON only — no markdown, no explanation, just the raw JSON object.
+
+Hotel: "${name}"
+Type: "${type}"
+Location: "${location}"
+
+Return this exact JSON structure:
+{
+  "michelinKeys": {
+    "listed": true or false,
+    "keys": 0, 1, 2, or 3 (0 if selected by the Michelin Guide without a Key, null if not listed at all)
+  },
+  "worlds50bestHotels": {
+    "listed": true or false,
+    "rank": number or null
+  },
+  "starRating": 1, 2, 3, 4, or 5 (official star rating), or null if unknown,
+  "priceRange": "£", "££", "£££", or "££££" (per night, relative to the local market),
+  "website": "url or null",
+  "reviewSummary": "2-3 sentence summary of what critics and guests say about this hotel. Be specific and factual.",
+  "reviewExtracts": [
+    "Publication or source: quote or paraphrase",
+    "Publication or source: quote or paraphrase"
+  ],
+  "hotelStyle": "brief description e.g. Boutique Georgian townhouse, Grand luxury palace hotel",
+  "knownFor": "one sentence on what this hotel is best known for"
+}
+
+Be accurate. If you are not confident a hotel holds Michelin Keys or is on The World's 50 Best Hotels list, set listed to false. Only include factual information you are confident about.
+`;
+
+const isHotelType = (type) => /hotel/i.test(type || '');
+
 async function enrichVenue(doc) {
   const venue = doc.data();
-  const prompt = ENRICHMENT_PROMPT(venue.name, venue.type, venue.location);
+  const promptFor = isHotelType(venue.type) ? HOTEL_ENRICHMENT_PROMPT : ENRICHMENT_PROMPT;
+  const prompt = promptFor(venue.name, venue.type, venue.location);
 
   const message = await client.messages.create({
     model: 'claude-opus-4-6',

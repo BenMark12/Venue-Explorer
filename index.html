@@ -312,6 +312,34 @@ input[type="range"]::-moz-range-thumb {
 #map { width: 100%; height: 100%; }
 .map-container.hidden { display: none; }
 
+/* Map legend — only shown once there are hotels on the map */
+.map-legend {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  background: rgba(255,255,255,0.94);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-sm);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.map-legend.show { display: flex; }
+.map-legend-item { display: flex; align-items: center; gap: 6px; }
+.map-legend-swatch {
+  width: 11px; height: 11px;
+  border: 1.5px solid var(--text-tertiary);
+  background: var(--border-light);
+}
+.map-legend-swatch.circle { border-radius: 50%; }
+.map-legend-swatch.square { border-radius: 3px; }
+
 /* Map loading overlay */
 .map-loading {
   position: absolute;
@@ -403,6 +431,7 @@ input[type="range"]::-moz-range-thumb {
 .badge-type { background: #EDE9FE; color: #6D28D9; }
 .badge-reason { background: #E0F2FE; color: #0369A1; }
 .badge-location { background: var(--border-light); color: var(--text-secondary); font-weight: 500; text-transform: none; }
+.badge-type.badge-hotel { background: #DDF3EF; color: #0F766E; }
 .card-scores { display: flex; gap: 8px; margin-bottom: 10px; }
 .score-chip {
   display: flex; align-items: center; gap: 4px;
@@ -1140,6 +1169,7 @@ input[type="range"]::-moz-range-thumb {
 }
 .accolade-michelin { background: #FDF0EC; color: #C45D3E; border: 1px solid #F5C5B5; }
 .accolade-w50 { background: #EDE9FE; color: #6D28D9; border: 1px solid #C4B5FD; }
+.accolade-stars { background: var(--amber-bg); color: var(--amber); border: 1px solid #F0DBA8; }
 .accolade img { width: 14px; height: 14px; object-fit: contain; }
 
 .enrichment-meta { display: flex; gap: 14px; flex-wrap: wrap; }
@@ -1233,7 +1263,7 @@ input[type="range"]::-moz-range-thumb {
 <header class="header">
   <div class="header-left">
     <div class="header-logo">Venue<span>.</span></div>
-    <div class="header-tagline">Find your best meals & drinks by mood and score</div>
+    <div class="header-tagline">Find your best meals, drinks & stays by mood and score</div>
   </div>
   <div class="header-right">
     <button class="mobile-filter-btn" id="mobileFilterBtn" aria-label="Toggle filters">
@@ -1271,7 +1301,7 @@ input[type="range"]::-moz-range-thumb {
       <div class="filter-label">Ask AI</div>
       <div class="ai-search-wrap">
         <svg class="ai-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/><path d="M12 8v4l3 3"/></svg>
-        <input class="ai-search-input" id="aiSearchInput" type="text" placeholder="e.g. romantic cocktail bar…" autocomplete="off">
+        <input class="ai-search-input" id="aiSearchInput" type="text" placeholder="e.g. romantic bar, boutique hotel…" autocomplete="off">
       </div>
       <button class="ai-search-btn" id="aiSearchBtn" style="width:100%;margin-top:8px;justify-content:center">
         <div class="ai-search-btn-spinner"></div>
@@ -1296,7 +1326,7 @@ input[type="range"]::-moz-range-thumb {
       <div class="filter-label">Minimum Scores</div>
       <div class="slider-group">
         <div class="slider-row">
-          <div class="slider-header"><span class="slider-name">Food / Drinks</span><span class="slider-val" id="foodVal">0</span></div>
+          <div class="slider-header"><span class="slider-name" id="foodSliderName">Food / Drinks</span><span class="slider-val" id="foodVal">0</span></div>
           <input type="range" id="foodSlider" min="0" max="10" step="0.5" value="0" aria-label="Minimum Food/Drinks score">
         </div>
         <div class="slider-row">
@@ -1334,6 +1364,10 @@ input[type="range"]::-moz-range-thumb {
     <div class="ai-results-panel" id="aiResultsPanel"></div>
     <div class="map-container" id="mapContainer">
       <div id="map"></div>
+      <div class="map-legend" id="mapLegend" aria-hidden="true">
+        <span class="map-legend-item"><span class="map-legend-swatch circle"></span>Restaurants &amp; bars</span>
+        <span class="map-legend-item"><span class="map-legend-swatch square"></span>Hotels</span>
+      </div>
       <div class="map-loading" id="mapLoading">
         <div class="map-loading-icon"></div>
         <div class="map-loading-title">Loading venues…</div>
@@ -1393,6 +1427,7 @@ input[type="range"]::-moz-range-thumb {
             <option value="Wine Bar & Food">Wine Bar &amp; Food</option>
             <option value="Wine Bar">Wine Bar</option>
             <option value="Cocktail Bar">Cocktail Bar</option>
+            <option value="Hotel">Hotel</option>
           </select>
         </div>
         <div class="form-group">
@@ -1404,6 +1439,8 @@ input[type="range"]::-moz-range-thumb {
             <option value="Casual Regular">Casual Regular</option>
             <option value="Date Night">Date Night</option>
             <option value="Travelled Specifically">Travelled Specifically</option>
+            <option value="Weekend Away">Weekend Away</option>
+            <option value="Business Trip">Business Trip</option>
           </select>
         </div>
       </div>
@@ -1416,7 +1453,7 @@ input[type="range"]::-moz-range-thumb {
         <div class="filter-label" style="margin-bottom:10px">Scores (1–10)</div>
         <div class="score-grid">
           <div class="score-input-group">
-            <label class="form-label" for="av-food">Food / Drinks</label>
+            <label class="form-label" for="av-food" id="av-food-label">Food / Drinks</label>
             <input class="score-number" id="av-food" type="number" min="1" max="10" step="0.1" value="7">
           </div>
           <div class="score-input-group">
@@ -1594,6 +1631,32 @@ function shortType(t) {
   if (t.includes('Cocktail')) return 'Cocktail Bar';
   if (t.includes('Casual')) return 'Casual Dining';
   return t;
+}
+
+// ── HOTELS ──
+// Hotels share the venue data model: the `food` score is shown as "Rooms",
+// and enrichment uses hotel fields (michelinKeys, worlds50bestHotels,
+// starRating, hotelStyle) instead of the restaurant ones.
+function isHotelType(t) { return /hotel/i.test(t || ''); }
+function isHotel(v) { return !!v && isHotelType(v.type); }
+function firstScoreLabel(v) { return isHotel(v) ? 'Rooms' : 'Food / Drinks'; }
+function firstScoreShort(v) { return isHotel(v) ? 'Rooms' : 'Food'; }
+function typeBadgeClass(v) { return isHotel(v) ? 'badge badge-type badge-hotel' : 'badge badge-type'; }
+
+// The Food/Drinks slider and sort option also cover hotel Rooms scores,
+// so their label follows what the Type filter is showing.
+function updateFirstScoreLabels() {
+  const types = [...state.activeTypes];
+  const hasHotels = venues.some(isHotel);
+  let label = 'Food / Drinks';
+  if (types.length && types.every(isHotelType)) {
+    label = 'Rooms';
+  } else if (hasHotels && (types.length === 0 || types.some(isHotelType))) {
+    label = 'Food / Drinks · Rooms';
+  }
+  document.getElementById('foodSliderName').textContent = label;
+  document.getElementById('foodSlider').setAttribute('aria-label', 'Minimum ' + label + ' score');
+  document.querySelector('#sortSelect option[value="food"]').textContent = 'Sort: ' + label;
 }
 
 // ── FALLBACK COORDINATES ──
@@ -1882,6 +1945,9 @@ function fmtScore(v) {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 }
 
+// 18px rounded square centred on the venue (SVG path, used at scale 1)
+const HOTEL_MARKER_PATH = 'M -6 -9 H 6 Q 9 -9 9 -6 V 6 Q 9 9 6 9 H -6 Q -9 9 -9 6 V -6 Q -9 -9 -6 -9 Z';
+
 function updateMarkers(filtered, skipFitBounds) {
   if (!map) return;
 
@@ -1903,11 +1969,13 @@ function updateMarkers(filtered, skipFitBounds) {
   filtered.forEach(function(v) {
     if (!v.coords) return;
     var pos = { lat: v.coords[0], lng: v.coords[1] };
+    var hotel = isHotel(v);
     var marker = new google.maps.Marker({
       position: pos,
       icon: {
-        path: google.maps.SymbolPath.CIRCLE,
-        scale: 10,
+        // Hotels get a rounded square so they stand out from restaurant circles
+        path: hotel ? HOTEL_MARKER_PATH : google.maps.SymbolPath.CIRCLE,
+        scale: hotel ? 1 : 10,
         fillColor: scoreColorHex(v.overall),
         fillOpacity: 0.25,
         strokeColor: scoreColorHex(v.overall),
@@ -1919,7 +1987,7 @@ function updateMarkers(filtered, skipFitBounds) {
 
     var infoContent = '<div class="info-window">' +
       '<div class="popup-name">' + v.name + '</div>' +
-      '<div class="popup-loc">' + v.location + '</div>' +
+      '<div class="popup-loc">' + (hotel ? 'Hotel · ' : '') + v.location + '</div>' +
       '<div class="popup-score" style="color:' + scoreColorHex(v.overall) + '">' + fmtScore(v.overall) + '</div>' +
       '</div>';
 
@@ -2011,12 +2079,12 @@ function renderList(filtered) {
       <div class="card-overall ${ocClass}">${fmtScore(v.overall)}</div>
       <div class="card-name">${v.name}</div>
       <div class="card-meta">
-        <span class="badge badge-type">${shortType(v.type)}</span>
+        <span class="${typeBadgeClass(v)}">${shortType(v.type)}</span>
         <span class="badge badge-reason">${v.reason}</span>
         <span class="badge badge-location">${v.location}</span>
       </div>
       <div class="card-scores">
-        <span class="score-chip"><span class="score-dot score-${scoreColor(v.food)}"></span>Food ${fmtScore(v.food)}</span>
+        <span class="score-chip"><span class="score-dot score-${scoreColor(v.food)}"></span>${firstScoreShort(v)} ${fmtScore(v.food)}</span>
         <span class="score-chip"><span class="score-dot score-${scoreColor(v.service)}"></span>Svc ${fmtScore(v.service)}</span>
         <span class="score-chip"><span class="score-dot score-${scoreColor(v.experience)}"></span>Exp ${fmtScore(v.experience)}</span>
       </div>
@@ -2053,6 +2121,8 @@ function applyFilters(skipFitBounds) {
   document.getElementById('resultCount').innerHTML = `Showing <strong>${filtered.length}</strong> of <strong>${venues.length}</strong>`;
   renderList(filtered);
   updateMarkers(filtered, skipFitBounds);
+  updateFirstScoreLabels();
+  document.getElementById('mapLegend').classList.toggle('show', venues.some(isHotel));
 }
 
 // ── DRAWER ──
@@ -2096,9 +2166,23 @@ function openDrawer(v) {
     const rank = v.worlds50best.rank ? ` #${v.worlds50best.rank}` : '';
     accolades.push(`<div class="accolade accolade-w50">🌍 World's 50 Best${rank}</div>`);
   }
+  // Hotel accolades
+  if (v.michelinKeys && v.michelinKeys.listed) {
+    const keys = v.michelinKeys.keys > 0 ? ` ${v.michelinKeys.keys} Key${v.michelinKeys.keys > 1 ? 's' : ''}` : ' Guide';
+    accolades.push(`<div class="accolade accolade-michelin">🔑 Michelin${keys}</div>`);
+  }
+  if (v.worlds50bestHotels && v.worlds50bestHotels.listed) {
+    const rank = v.worlds50bestHotels.rank ? ` #${v.worlds50bestHotels.rank}` : '';
+    accolades.push(`<div class="accolade accolade-w50">🌍 World's 50 Best Hotels${rank}</div>`);
+  }
+  if (v.starRating > 0) {
+    accolades.push(`<div class="accolade accolade-stars">${'★'.repeat(Math.min(5, v.starRating))} ${v.starRating}-star</div>`);
+  }
 
+  const hotel = isHotel(v);
+  const style = hotel ? v.hotelStyle : v.cuisineStyle;
   const metaItems = [];
-  if (v.cuisineStyle) metaItems.push(`<div class="enrichment-meta-item"><strong>${v.cuisineStyle}</strong></div>`);
+  if (style) metaItems.push(`<div class="enrichment-meta-item"><strong>${style}</strong></div>`);
   if (v.priceRange) metaItems.push(`<div class="enrichment-meta-item">💰 <strong>${v.priceRange}</strong></div>`);
 
   const extractsHTML = (v.reviewExtracts && v.reviewExtracts.length)
@@ -2119,7 +2203,7 @@ function openDrawer(v) {
 
   body.innerHTML = `
     <div class="drawer-badges">
-      <span class="badge badge-type">${shortType(v.type)}</span>
+      <span class="${typeBadgeClass(v)}">${shortType(v.type)}</span>
       <span class="badge badge-reason">${v.reason}</span>
       ${v.source === 'user' ? '<span class="badge badge-custom">Added by you</span>' : ''}
     </div>
@@ -2136,7 +2220,7 @@ function openDrawer(v) {
 
     <div class="drawer-section-label">Scores</div>
     <div class="score-breakdown">
-      ${scoreBarHTML('Food / Drinks', v.food)}
+      ${scoreBarHTML(firstScoreLabel(v), v.food)}
       ${scoreBarHTML('Service', v.service)}
       ${scoreBarHTML('Experience', v.experience)}
       ${scoreBarHTML('Overall', v.overall)}
@@ -2175,6 +2259,11 @@ function openDrawer(v) {
       <a class="drawer-link" href="${v.website}" target="_blank" rel="noopener">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
         Official website
+      </a>` : ''}
+      ${hotel ? `
+      <a class="drawer-link" href="https://www.google.com/travel/search?q=${mapsQ}" target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 20V8"/><path d="M2 14h20v6"/><path d="M22 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/></svg>
+        Check rates on Google Hotels
       </a>` : ''}
       <a class="drawer-link" href="https://www.google.com/maps/search/?api=1&query=${mapsQ}" target="_blank" rel="noopener">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -2405,7 +2494,9 @@ async function saveVenueToFirestore(venue) {
   try {
     const data = venueToFirestoreData(venue);
     if (venue._firestoreId) {
-      await db.collection('venues').doc(venue._firestoreId).set(data);
+      // merge: the form only covers the core fields, so a plain set() would wipe the
+      // enrichment the Cloud Function added (Michelin, reviews, hotel details, enriched flag)
+      await db.collection('venues').doc(venue._firestoreId).set(data, { merge: true });
     } else {
       const ref = await db.collection('venues').add(data);
       venue._firestoreId = ref.id;
@@ -2452,11 +2543,19 @@ function openAddVenueModal(venueToEdit) {
     document.getElementById('av-service').value = 7;
     document.getElementById('av-experience').value = 7;
   }
+  syncAddVenueScoreLabel();
 
   setAddVenueLoading(false);
   document.getElementById('addVenueOverlay').classList.add('open');
   setTimeout(function() { document.getElementById('av-name').focus(); }, 50);
 }
+
+// Hotels score Rooms in place of Food / Drinks
+function syncAddVenueScoreLabel() {
+  const type = document.getElementById('av-type').value;
+  document.getElementById('av-food-label').textContent = isHotelType(type) ? 'Rooms' : 'Food / Drinks';
+}
+document.getElementById('av-type').addEventListener('change', syncAddVenueScoreLabel);
 
 function closeAddVenueModal() {
   document.getElementById('addVenueOverlay').classList.remove('open');
@@ -2640,11 +2739,17 @@ document.getElementById('addVenueSubmit').addEventListener('click', async functi
     const cards = recs.map(rec => {
       const v = rec.venue || {};
       const overall = v.overall !== undefined ? `${fmtScore(v.overall)}/10` : '';
+      const hotel = isHotel(v);
+      const style = hotel ? v.hotelStyle : v.cuisineStyle;
       const badges = [
-        v.cuisineStyle ? `<span class="badge badge-type">${v.cuisineStyle}</span>` : '',
+        hotel ? `<span class="badge badge-type badge-hotel">Hotel</span>` : '',
+        style ? `<span class="badge badge-type">${style}</span>` : '',
         v.priceRange ? `<span class="badge badge-location">${v.priceRange}</span>` : '',
         v.michelin && v.michelin.listed ? `<span class="badge" style="background:#FDF0EC;color:#C45D3E">🍽️ Michelin</span>` : '',
         v.worlds50best && v.worlds50best.listed ? `<span class="badge" style="background:#EDE9FE;color:#6D28D9">🌍 50 Best</span>` : '',
+        v.michelinKeys && v.michelinKeys.listed ? `<span class="badge" style="background:#FDF0EC;color:#C45D3E">🔑 Michelin Keys</span>` : '',
+        v.worlds50bestHotels && v.worlds50bestHotels.listed ? `<span class="badge" style="background:#EDE9FE;color:#6D28D9">🌍 50 Best Hotels</span>` : '',
+        v.starRating > 0 ? `<span class="badge" style="background:var(--amber-bg);color:var(--amber)">${v.starRating}★</span>` : '',
       ].filter(Boolean).join('');
       return `
         <div class="ai-rec-card" data-name="${rec.name}">

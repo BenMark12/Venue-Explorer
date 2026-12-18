@@ -40,6 +40,44 @@ Return this exact JSON structure:
 Be accurate. If you are not confident a venue is on the Michelin guide or World's 50 Best, set listed to false. Only include factual information you are confident about.
 `;
 
+// Hotels get their own enrichment shape. Keep in sync with enrich-venues.js and the
+// drawer rendering in index.html.
+const HOTEL_ENRICHMENT_PROMPT = (name, type, location) => `
+You are a hotel research assistant. For the hotel below, provide structured information in valid JSON only — no markdown, no explanation, just the raw JSON object.
+
+Hotel: "${name}"
+Type: "${type}"
+Location: "${location}"
+
+Return this exact JSON structure:
+{
+  "michelinKeys": {
+    "listed": true or false,
+    "keys": 0, 1, 2, or 3 (0 if selected by the Michelin Guide without a Key, null if not listed at all)
+  },
+  "worlds50bestHotels": {
+    "listed": true or false,
+    "rank": number or null
+  },
+  "starRating": 1, 2, 3, 4, or 5 (official star rating), or null if unknown,
+  "priceRange": "£", "££", "£££", or "££££" (per night, relative to the local market),
+  "website": "url or null",
+  "reviewSummary": "2-3 sentence summary of what critics and guests say about this hotel. Be specific and factual.",
+  "reviewExtracts": [
+    "Publication or source: quote or paraphrase",
+    "Publication or source: quote or paraphrase"
+  ],
+  "hotelStyle": "brief description e.g. Boutique Georgian townhouse, Grand luxury palace hotel",
+  "knownFor": "one sentence on what this hotel is best known for"
+}
+
+Be accurate. If you are not confident a hotel holds Michelin Keys or is on The World's 50 Best Hotels list, set listed to false. Only include factual information you are confident about.
+`;
+
+const isHotelType = (type) => /hotel/i.test(type || '');
+const enrichmentPromptFor = (venue) =>
+  (isHotelType(venue.type) ? HOTEL_ENRICHMENT_PROMPT : ENRICHMENT_PROMPT)(venue.name, venue.type, venue.location);
+
 // ── Cloud Function: auto-enrich when a new venue document is created ──
 exports.enrichVenueOnCreate = onDocumentCreated('venues/{venueId}', async (event) => {
   const snap = event.data;
@@ -62,7 +100,7 @@ exports.enrichVenueOnCreate = onDocumentCreated('venues/{venueId}', async (event
     const message = await client.messages.create({
       model: 'claude-opus-4-6',
       max_tokens: 1024,
-      messages: [{ role: 'user', content: ENRICHMENT_PROMPT(venue.name, venue.type, venue.location) }]
+      messages: [{ role: 'user', content: enrichmentPromptFor(venue) }]
     });
 
     let raw = message.content[0].text.trim();
@@ -112,6 +150,10 @@ exports.recommendVenues = onCall({ timeoutSeconds: 60, memory: '256MiB' }, async
       michelin: v.michelin || null,
       worlds50best: v.worlds50best || null,
       priceRange: v.priceRange || '',
+      hotelStyle: v.hotelStyle || '',
+      michelinKeys: v.michelinKeys || null,
+      worlds50bestHotels: v.worlds50bestHotels || null,
+      starRating: v.starRating || null,
     });
   });
 
@@ -119,17 +161,23 @@ exports.recommendVenues = onCall({ timeoutSeconds: 60, memory: '256MiB' }, async
 
   const venueList = venues.map((v, i) =>
     `${i + 1}. ${v.name} (${v.type}, ${v.location})
-   Overall: ${v.overall}/10 | Food: ${v.food} | Service: ${v.service} | Experience: ${v.experience}
+   Overall: ${v.overall}/10 | ${isHotelType(v.type) ? 'Rooms' : 'Food'}: ${v.food} | Service: ${v.service} | Experience: ${v.experience}
    Occasion: ${v.reason}
    ${v.cuisineStyle ? `Cuisine: ${v.cuisineStyle}` : ''}
+   ${v.hotelStyle ? `Hotel style: ${v.hotelStyle}` : ''}
    ${v.knownFor ? `Known for: ${v.knownFor}` : ''}
    ${v.reviewSummary ? `Critics: ${v.reviewSummary}` : ''}
    Personal notes: ${v.liked}
    ${v.michelin && v.michelin.listed ? `Michelin: ${v.michelin.stars > 0 ? v.michelin.stars + ' star(s)' : 'listed'}` : ''}
-   ${v.worlds50best && v.worlds50best.listed ? `World's 50 Best: #${v.worlds50best.rank}` : ''}`
+   ${v.worlds50best && v.worlds50best.listed ? `World's 50 Best: #${v.worlds50best.rank}` : ''}
+   ${v.michelinKeys && v.michelinKeys.listed ? `Michelin Keys: ${v.michelinKeys.keys > 0 ? v.michelinKeys.keys + ' key(s)' : 'selected'}` : ''}
+   ${v.worlds50bestHotels && v.worlds50bestHotels.listed ? `World's 50 Best Hotels${v.worlds50bestHotels.rank ? ': #' + v.worlds50bestHotels.rank : ''}` : ''}
+   ${v.starRating ? `Star rating: ${v.starRating}-star` : ''}`
   ).join('\n\n');
 
-  const prompt = `You are a personal dining and drinks advisor with deep knowledge of restaurants and bars. Based on the user's request, recommend the top 3 venues from the list below.
+  const prompt = `You are a personal dining, drinks and hotel advisor with deep knowledge of restaurants, bars and hotels. Based on the user's request, recommend the top 3 venues from the list below.
+
+Venues of type "Hotel" are places to stay; for them the Rooms score replaces Food. Recommend hotels when the user is looking for somewhere to stay, and restaurants or bars when they want to eat or drink. Only mix the two if the request asks for both. If fewer than 3 venues genuinely fit, return only those that do.
 
 User is looking for: "${query}"
 

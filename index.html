@@ -375,50 +375,240 @@ input[type="range"]::-moz-range-thumb {
   min-height: 18px;
 }
 
-/* List */
+/* List — category tabs, league tables, upcoming & wish list */
 .list-container {
   flex: 1;
-  overflow-y: auto;
-  padding: 16px 20px;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 12px;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
 }
 .list-container.hidden { display: none; }
-.list-container::-webkit-scrollbar { width: 6px; }
-.list-container::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
 
-/* Venue Card */
-.venue-card {
+.list-subtabs {
+  display: flex;
+  gap: 6px;
+  padding: 12px 20px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+.list-subtab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--transition);
+}
+.list-subtab:hover { border-color: var(--accent); color: var(--accent); }
+.list-subtab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.list-subtab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.list-subtab-count {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--border-light);
+  color: var(--text-tertiary);
+}
+.list-subtab.active .list-subtab-count { background: rgba(255,255,255,0.22); color: #fff; }
+
+.list-scroll { flex: 1; overflow: auto; padding: 0 20px 28px; }
+.list-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.list-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+
+/* League table */
+.league-wrap {
+  margin-top: 16px;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 16px;
+  overflow: clip; /* clip, not hidden, so the sticky header still sticks */
+}
+/* Fixed layout: score columns get set widths, name + synopsis share the rest and wrap */
+.league-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.league-table th.lt-rank { width: 52px; }
+.league-table th.num { width: 104px; }
+.league-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #F7F6F2;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+.league-table th.num, .league-table td.num { text-align: center; }
+.lt-sort {
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+.lt-sort:hover { color: var(--accent); }
+.lt-sort:focus-visible { outline: 2px solid var(--accent); }
+.lt-arrow { font-size: 8px; display: none; }
+.league-table th.sorted .lt-sort { color: var(--accent); }
+.league-table th.sorted .lt-arrow { display: inline; }
+.league-table tbody td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border-light);
+  vertical-align: middle;
+}
+.league-table tbody tr:last-child td { border-bottom: none; }
+.league-table tbody tr { cursor: pointer; }
+.league-table tbody td.sorted-col { background: rgba(196, 93, 62, 0.04); }
+.league-table tbody tr:hover td { background: var(--accent-light); }
+.league-table tbody tr.selected td { background: var(--accent-light); }
+.league-table tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.lt-rank { width: 48px; text-align: center; }
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.rank-1 { background: #FBF1D3; color: #94700F; }
+.rank-2 { background: #EEF1F4; color: #5F7080; }
+.rank-3 { background: #F8E9DD; color: #9A5B2E; }
+.lt-venue { font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--text-primary); line-height: 1.25; overflow-wrap: anywhere; }
+.lt-meta { font-size: 11.5px; color: var(--text-tertiary); margin-top: 2px; }
+.lt-score { font-size: 14px; font-weight: 700; }
+.lt-overall {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+}
+.lt-synopsis {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.lt-synopsis-inline { display: none; }
+.lt-h-short { display: none; }
+.list-empty {
+  margin-top: 16px;
+  padding: 48px 20px;
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+}
+
+/* Upcoming & wish list */
+.plans-section { margin-top: 20px; }
+.plans-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.plans-title { font-family: var(--font-display); font-size: 18px; font-weight: 600; color: var(--text-primary); }
+.plans-sub { font-size: 12px; color: var(--text-tertiary); }
+.plan-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+.plan-card {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.plan-date {
+  flex-shrink: 0;
+  width: 52px;
+  align-self: flex-start;
+  padding: 7px 0 6px;
+  text-align: center;
+  border-radius: var(--radius-md);
+  background: var(--accent-light);
+  color: var(--accent);
+}
+.plan-date.past { background: var(--amber-bg); color: var(--amber); }
+.plan-date.none { background: var(--border-light); color: var(--text-tertiary); }
+.plan-date-day { font-family: var(--font-display); font-size: 20px; font-weight: 700; line-height: 1; }
+.plan-date-mon { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; margin-top: 3px; }
+.plan-body { flex: 1; min-width: 0; }
+.plan-name { font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.plan-meta { font-size: 11.5px; color: var(--text-tertiary); margin-top: 2px; }
+.plan-when { font-size: 11.5px; font-weight: 600; color: var(--accent); margin-top: 6px; }
+.plan-when.past { color: var(--amber); }
+.plan-notes { font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; margin-top: 6px; white-space: pre-line; }
+.plan-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.plan-btn {
+  padding: 4px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
   cursor: pointer;
   transition: all var(--transition);
-  position: relative;
+  white-space: nowrap;
 }
-.venue-card:hover {
-  border-color: var(--accent);
-  box-shadow: var(--shadow-md);
-  transform: translateY(-1px);
+.plan-btn:hover { border-color: var(--accent); color: var(--accent); }
+.plan-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.plan-btn.primary:hover { background: var(--accent-hover); color: #fff; }
+.plan-btn.danger:hover, .plan-btn.confirming { border-color: var(--red); color: var(--red); background: var(--red-bg); }
+.plans-empty {
+  padding: 22px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-tertiary);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
 }
-.venue-card.selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-light), var(--shadow-md);
+
+/* Narrower windows: synopsis moves under the venue name instead of its own column */
+@media (max-width: 1200px) {
+  .lt-col-synopsis { display: none; }
+  .lt-synopsis-inline { display: -webkit-box; margin-top: 4px; }
 }
-.venue-card:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+
+@media (max-width: 768px) {
+  .list-subtabs { padding: 10px 14px; }
+  .list-scroll { padding: 0 12px 20px; }
+  .league-table thead th, .league-table tbody td { padding: 10px 6px; }
+  .league-table th.lt-rank { width: 38px; }
+  .league-table th.num { width: 46px; }
+  .lt-h-full { display: none; }
+  .lt-h-short { display: inline; }
+  .lt-overall { padding: 2px 7px; font-size: 13px; }
 }
-.card-name {
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 600;
-  margin-bottom: 6px;
-  color: var(--text-primary);
-}
+
 .card-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
 .badge {
   padding: 2px 9px;
@@ -432,37 +622,6 @@ input[type="range"]::-moz-range-thumb {
 .badge-reason { background: #E0F2FE; color: #0369A1; }
 .badge-location { background: var(--border-light); color: var(--text-secondary); font-weight: 500; text-transform: none; }
 .badge-type.badge-hotel { background: #DDF3EF; color: #0F766E; }
-.card-scores { display: flex; gap: 8px; margin-bottom: 10px; }
-.score-chip {
-  display: flex; align-items: center; gap: 4px;
-  font-size: 11px; font-weight: 600;
-}
-.score-dot {
-  width: 7px; height: 7px; border-radius: 50%;
-}
-.score-silver { background: var(--silver); }
-.score-green { background: var(--green); }
-.score-amber { background: var(--amber); }
-.score-red { background: var(--red); }
-.card-liked {
-  font-size: 12px;
-  color: var(--text-secondary);
-  line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.card-overall {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  font-size: 15px;
-  font-weight: 700;
-  font-family: var(--font-display);
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
-}
 .overall-silver { background: var(--silver-bg); color: var(--silver); }
 .overall-green { background: var(--green-bg); color: var(--green); }
 .overall-amber { background: var(--amber-bg); color: var(--amber); }
@@ -1374,7 +1533,15 @@ input[type="range"]::-moz-range-thumb {
         <div class="map-loading-msg" id="mapLoadingMsg">Connecting to maps</div>
       </div>
     </div>
-    <div class="list-container hidden" id="listContainer"></div>
+    <div class="list-container hidden" id="listContainer">
+      <div class="list-subtabs" id="listSubtabs" role="tablist" aria-label="Venue categories">
+        <button class="list-subtab active" role="tab" data-cat="restaurants">Restaurants <span class="list-subtab-count">0</span></button>
+        <button class="list-subtab" role="tab" data-cat="bars">Bars <span class="list-subtab-count">0</span></button>
+        <button class="list-subtab" role="tab" data-cat="hotels">Hotels <span class="list-subtab-count">0</span></button>
+        <button class="list-subtab" role="tab" data-cat="plans">Upcoming &amp; Wish List <span class="list-subtab-count">0</span></button>
+      </div>
+      <div class="list-scroll" id="listScroll"></div>
+    </div>
   </main>
 </div>
 
@@ -1401,6 +1568,56 @@ input[type="range"]::-moz-range-thumb {
     </div>
   </div>
   <div class="drawer-body" id="drawerBody"></div>
+</div>
+
+<!-- PLAN MODAL (upcoming bookings / wish list) -->
+<div class="modal-overlay" id="planOverlay" role="dialog" aria-modal="true" aria-label="Upcoming or wish list place">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="planModalTitle">Add to Wish List</div>
+      <button class="modal-close" id="planClose" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <div class="form-label">List</div>
+        <div class="pill-group" id="planStatusPills">
+          <button type="button" class="pill-btn" data-status="upcoming">Upcoming (booked)</button>
+          <button type="button" class="pill-btn" data-status="wishlist">Wish list</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="pl-name">Name *</label>
+        <input class="form-input" id="pl-name" type="text" placeholder="e.g. Ikoyi" autocomplete="off">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="pl-type">Type</label>
+          <select class="form-select" id="pl-type"></select>
+        </div>
+        <div class="form-group" id="pl-date-group">
+          <label class="form-label" for="pl-date">Booked for</label>
+          <input class="form-input" id="pl-date" type="date">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="pl-location">Location *</label>
+        <input class="form-input" id="pl-location" type="text" placeholder="e.g. St James's, London" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="pl-notes">Notes</label>
+        <textarea class="form-textarea" id="pl-notes" placeholder="Who recommended it, what to order, booking details…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" id="planCancel">Cancel</button>
+      <button class="btn-submit" id="planSubmit">
+        <div class="btn-submit-spinner"></div>
+        <span id="planSubmitText">Save</span>
+      </button>
+    </div>
+  </div>
 </div>
 
 <!-- ADD VENUE MODAL -->
@@ -1812,6 +2029,7 @@ const state = {
   minOverall: 0,
   sort: 'overall',
   tab: 'map',
+  listCategory: 'restaurants', // restaurants | bars | hotels | plans
   selectedVenue: null,
 };
 
@@ -2053,47 +2271,244 @@ function updateMarkers(filtered, skipFitBounds) {
   }
 }
 
-// ── LIST ──
+// ── LIST: category tabs + league tables ──
+const LIST_CATEGORIES = {
+  restaurants: { label: 'restaurants', first: 'Food' },
+  bars: { label: 'bars', first: 'Drinks' },
+  hotels: { label: 'hotels', first: 'Rooms' },
+};
+
+function venueCategory(v) {
+  const t = (v.type || '').toLowerCase();
+  if (t.includes('hotel')) return 'hotels';
+  if (t.includes('bar')) return 'bars';
+  return 'restaurants';
+}
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Rows currently in the table / cards currently shown, so delegated clicks can find them
+let listRows = [];
+let listPlans = [];
+
 function renderList(filtered) {
-  const container = document.getElementById('listContainer');
-  container.innerHTML = '';
-  if (filtered.length === 0) {
-    container.innerHTML = `
-      <div class="empty-state">
-        <div class="empty-icon">🍽️</div>
-        <div class="empty-title">No venues match your filters</div>
-        <div class="empty-text">Try adjusting your search, type, reason or score filters</div>
-        <button class="empty-reset" onclick="document.getElementById('resetBtn').click()">Reset filters</button>
-      </div>`;
+  const counts = { restaurants: 0, bars: 0, hotels: 0, plans: getFilteredPlans().length };
+  filtered.forEach(v => { counts[venueCategory(v)]++; });
+  document.querySelectorAll('#listSubtabs .list-subtab').forEach(btn => {
+    const active = btn.dataset.cat === state.listCategory;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active);
+    btn.querySelector('.list-subtab-count').textContent = counts[btn.dataset.cat];
+  });
+
+  const scroll = document.getElementById('listScroll');
+  if (state.listCategory === 'plans') {
+    scroll.innerHTML = plansHTML();
     return;
   }
-  filtered.forEach(v => {
-    const card = document.createElement('div');
-    card.className = 'venue-card' + (state.selectedVenue === v ? ' selected' : '');
-    card.setAttribute('tabindex', '0');
-    card.setAttribute('role', 'button');
-    card.setAttribute('aria-label', `View details for ${v.name}`);
-    const oc = scoreColor(v.overall);
-    const ocClass = 'overall-' + oc;
-    card.innerHTML = `
-      <div class="card-overall ${ocClass}">${fmtScore(v.overall)}</div>
-      <div class="card-name">${v.name}</div>
-      <div class="card-meta">
-        <span class="${typeBadgeClass(v)}">${shortType(v.type)}</span>
-        <span class="badge badge-reason">${v.reason}</span>
-        <span class="badge badge-location">${v.location}</span>
-      </div>
-      <div class="card-scores">
-        <span class="score-chip"><span class="score-dot score-${scoreColor(v.food)}"></span>${firstScoreShort(v)} ${fmtScore(v.food)}</span>
-        <span class="score-chip"><span class="score-dot score-${scoreColor(v.service)}"></span>Svc ${fmtScore(v.service)}</span>
-        <span class="score-chip"><span class="score-dot score-${scoreColor(v.experience)}"></span>Exp ${fmtScore(v.experience)}</span>
-      </div>
-      <div class="card-liked">${v.liked}</div>`;
-    card.addEventListener('click', () => selectVenue(v));
-    card.addEventListener('keydown', (e) => { if (e.key === 'Enter') selectVenue(v); });
-    container.appendChild(card);
-  });
+  const cat = LIST_CATEGORIES[state.listCategory];
+  listRows = filtered.filter(v => venueCategory(v) === state.listCategory);
+  scroll.innerHTML = listRows.length ? leagueTableHTML(listRows, cat) : listEmptyHTML(cat);
 }
+
+function listEmptyHTML(cat) {
+  const anyInCategory = venues.some(v => venueCategory(v) === state.listCategory);
+  return anyInCategory
+    ? `<div class="list-empty">
+        <div class="empty-title">No ${cat.label} match your filters</div>
+        <div class="empty-text">Try adjusting your search, type, reason or score filters</div>
+        <button class="empty-reset" onclick="document.getElementById('resetBtn').click()">Reset filters</button>
+      </div>`
+    : `<div class="list-empty">
+        <div class="empty-title">No ${cat.label} yet</div>
+        <div class="empty-text">Use Add Venue to rate your first one</div>
+      </div>`;
+}
+
+function leagueTableHTML(rows, cat) {
+  const cols = [
+    { key: 'food', full: cat.first, short: cat.first },
+    { key: 'service', full: 'Service', short: 'Svc' },
+    { key: 'experience', full: 'Experience', short: 'Exp' },
+    { key: 'overall', full: 'Overall', short: 'Ovr' },
+  ];
+  const sortKey = state.sort;
+  const head = cols.map(c => {
+    const sorted = c.key === sortKey;
+    return `<th class="num${sorted ? ' sorted' : ''}" aria-sort="${sorted ? 'descending' : 'none'}">
+      <button class="lt-sort" data-sort="${c.key}" title="Rank by ${c.full}">
+        <span class="lt-h-full">${c.full}</span><span class="lt-h-short">${c.short}</span><span class="lt-arrow">▼</span>
+      </button></th>`;
+  }).join('');
+
+  // Standard competition ranking on the sorted score: equal scores share a position (1, 2, 2, 4)
+  let rank = 0;
+  let prev = null;
+  const body = rows.map((v, i) => {
+    const val = Math.round(Number(v[sortKey]) * 10) / 10;
+    if (val !== prev) { rank = i + 1; prev = val; }
+    const synopsis = v.knownFor || v.liked || '';
+    const meta = [shortType(v.type), v.location].filter(Boolean).map(esc).join(' · ')
+      + (v.priceRange ? ` · <span style="white-space:nowrap">${esc(v.priceRange)}</span>` : '');
+    const cell = (key) => {
+      const s = key === sortKey ? ' sorted-col' : '';
+      if (key === 'overall') {
+        return `<td class="num${s}"><span class="lt-overall overall-${scoreColor(v.overall)}">${fmtScore(v.overall)}</span></td>`;
+      }
+      return `<td class="num lt-score${s}" style="color:${scoreColorVar(v[key])}">${fmtScore(v[key])}</td>`;
+    };
+    return `<tr data-idx="${i}" tabindex="0" class="${state.selectedVenue === v ? 'selected' : ''}" aria-label="${esc(v.name)}, position ${rank}">
+      <td class="lt-rank"><span class="rank-badge${rank <= 3 ? ' rank-' + rank : ''}">${rank}</span></td>
+      <td class="lt-name">
+        <div class="lt-venue">${esc(v.name)}</div>
+        <div class="lt-meta">${meta}</div>
+        ${synopsis ? `<div class="lt-synopsis lt-synopsis-inline">${esc(synopsis)}</div>` : ''}
+      </td>
+      ${cell('food')}${cell('service')}${cell('experience')}${cell('overall')}
+      <td class="lt-col-synopsis"><div class="lt-synopsis" title="${esc(synopsis)}">${esc(synopsis)}</div></td>
+    </tr>`;
+  }).join('');
+
+  return `<div class="league-wrap"><table class="league-table">
+    <thead><tr>
+      <th class="lt-rank">#</th>
+      <th>${cat.label.charAt(0).toUpperCase() + cat.label.slice(1, -1)}</th>
+      ${head}
+      <th class="lt-col-synopsis">Synopsis</th>
+    </tr></thead>
+    <tbody>${body}</tbody>
+  </table></div>`;
+}
+
+// ── UPCOMING & WISH LIST ──
+// Stored in the `venues` collection (the Firestore rules only allow that one) with
+// status 'upcoming' | 'wishlist' and source 'plan'. They are kept out of `venues` in
+// the app, and functions/index.js skips them, so they never reach the map, tables or AI.
+const plans = [];
+const PLANS_KEY = 'venuePlans';
+function isPlanDoc(d) { return !!d && (d.status === 'upcoming' || d.status === 'wishlist'); }
+
+function getFilteredPlans() {
+  const s = state.search;
+  if (!s) return plans.slice();
+  return plans.filter(p => p.name.toLowerCase().includes(s) || (p.location || '').toLowerCase().includes(s));
+}
+
+function parseLocalDate(str) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str || '');
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+}
+function daysFromToday(date) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((date - today) / 86400000);
+}
+function relativeDay(n) {
+  if (n === 0) return 'Today';
+  if (n === 1) return 'Tomorrow';
+  if (n > 1) return `In ${n} days`;
+  if (n === -1) return 'Yesterday — time to rate it?';
+  return `${-n} days ago — time to rate it?`;
+}
+
+function plansHTML() {
+  const list = getFilteredPlans();
+  const upcoming = list.filter(p => p.status === 'upcoming').sort((a, b) => {
+    const da = parseLocalDate(a.visitDate), dbb = parseLocalDate(b.visitDate);
+    if (da && dbb) return da - dbb;
+    return da ? -1 : dbb ? 1 : a.name.localeCompare(b.name);
+  });
+  const wish = list.filter(p => p.status === 'wishlist').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  listPlans = upcoming.concat(wish);
+
+  const section = (status, title, sub, items, offset) => `
+    <div class="plans-section">
+      <div class="plans-head">
+        <div><div class="plans-title">${title}</div><div class="plans-sub">${sub}</div></div>
+        <button class="plan-btn" data-action="add" data-status="${status}">+ Add</button>
+      </div>
+      ${items.length
+        ? `<div class="plan-list">${items.map((p, i) => planCardHTML(p, offset + i)).join('')}</div>`
+        : `<div class="plans-empty">${state.search ? 'Nothing matches your search' : status === 'upcoming' ? 'No bookings yet — add one when you book a table' : 'Nothing on the wish list yet'}</div>`}
+    </div>`;
+
+  return section('upcoming', 'Upcoming', 'Booked and in the diary', upcoming, 0)
+    + section('wishlist', 'Wish List', 'Places you want to try', wish, upcoming.length);
+}
+
+function planCardHTML(p, idx) {
+  const isUpcoming = p.status === 'upcoming';
+  const date = parseLocalDate(p.visitDate);
+  const n = date ? daysFromToday(date) : null;
+  const past = n !== null && n < 0;
+  const dateBlock = !isUpcoming ? '' : date
+    ? `<div class="plan-date${past ? ' past' : ''}"><div class="plan-date-day">${date.getDate()}</div><div class="plan-date-mon">${date.toLocaleDateString('en-GB', { month: 'short' })}</div></div>`
+    : `<div class="plan-date none"><div class="plan-date-day">?</div><div class="plan-date-mon">TBC</div></div>`;
+  const meta = [shortType(p.type || ''), p.location].filter(Boolean).map(esc).join(' · ');
+  return `<div class="plan-card">
+    ${dateBlock}
+    <div class="plan-body">
+      <div class="plan-name">${esc(p.name)}</div>
+      <div class="plan-meta">${meta}</div>
+      ${isUpcoming && date ? `<div class="plan-when${past ? ' past' : ''}">${date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} · ${relativeDay(n)}</div>` : ''}
+      ${p.notes ? `<div class="plan-notes">${esc(p.notes)}</div>` : ''}
+      <div class="plan-actions">
+        ${!isUpcoming ? `<button class="plan-btn" data-action="book" data-plan="${idx}">Booked it</button>` : ''}
+        <button class="plan-btn${past ? ' primary' : ''}" data-action="rate" data-plan="${idx}">Been — rate it</button>
+        <button class="plan-btn" data-action="edit" data-plan="${idx}">Edit</button>
+        <button class="plan-btn danger" data-action="delete" data-plan="${idx}">Delete</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// Category tabs
+document.getElementById('listSubtabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('.list-subtab');
+  if (!btn) return;
+  state.listCategory = btn.dataset.cat;
+  document.getElementById('listScroll').scrollTop = 0;
+  applyFilters(true);
+});
+
+// Table rows, sortable headers and plan actions (delegated: the content is re-rendered)
+const listScrollEl = document.getElementById('listScroll');
+listScrollEl.addEventListener('click', (e) => {
+  const sortBtn = e.target.closest('.lt-sort');
+  if (sortBtn) {
+    state.sort = sortBtn.dataset.sort;
+    document.getElementById('sortSelect').value = state.sort;
+    applyFilters(true);
+    return;
+  }
+  const row = e.target.closest('tr[data-idx]');
+  if (row) { selectVenue(listRows[+row.dataset.idx]); return; }
+
+  const action = e.target.closest('[data-action]');
+  if (!action) return;
+  const plan = action.dataset.plan !== undefined ? listPlans[+action.dataset.plan] : null;
+  switch (action.dataset.action) {
+    case 'add': openPlanModal(null, action.dataset.status); break;
+    case 'book': openPlanModal(plan, 'upcoming'); break;
+    case 'edit': openPlanModal(plan); break;
+    case 'rate': openAddVenueModal(null, { name: plan.name, location: plan.location, type: plan.type }, plan); break;
+    case 'delete':
+      if (action.classList.contains('confirming')) {
+        deletePlan(plan).then(() => applyFilters(true));
+      } else {
+        action.classList.add('confirming');
+        action.textContent = 'Confirm delete';
+      }
+      break;
+  }
+});
+listScrollEl.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const row = e.target.closest('tr[data-idx]');
+  if (row) selectVenue(listRows[+row.dataset.idx]);
+});
 
 // ── FILTER ──
 function getFiltered() {
@@ -2111,8 +2526,9 @@ function getFiltered() {
     return true;
   });
   // Sort
+  // Ties fall back to Overall, then name, so league positions are stable
   const sortKey = state.sort;
-  f.sort((a, b) => b[sortKey] - a[sortKey]);
+  f.sort((a, b) => (b[sortKey] - a[sortKey]) || (b.overall - a.overall) || a.name.localeCompare(b.name));
   return f;
 }
 
@@ -2445,9 +2861,11 @@ async function loadAllVenues() {
         snapshot.forEach(function(doc) {
           const data = doc.data();
           data._firestoreId = doc.id;
-          venues.push(data);
+          // Upcoming / wish list entries share the collection but aren't rated venues
+          if (isPlanDoc(data)) plans.push(data); else venues.push(data);
         });
         saveLocalCache();
+        savePlansCache();
         updateFiltersAfterChange();
         return;
       }
@@ -2468,7 +2886,57 @@ async function loadAllVenues() {
       if (existing) { Object.assign(existing, s); } else { venues.push(s); }
     });
   } catch(e) {}
+  try {
+    JSON.parse(localStorage.getItem(PLANS_KEY) || '[]').forEach(function(p) { plans.push(p); });
+  } catch(e) {}
   updateFiltersAfterChange();
+}
+
+// ── Upcoming / wish list storage ──
+function savePlansCache() {
+  try { localStorage.setItem(PLANS_KEY, JSON.stringify(plans)); } catch(e) {}
+}
+
+function planToFirestoreData(p) {
+  return {
+    name: p.name,
+    type: p.type || '',
+    location: p.location,
+    status: p.status,
+    visitDate: p.visitDate || null,
+    notes: p.notes || '',
+    source: 'plan',
+    createdAt: p.createdAt || Date.now(),
+  };
+}
+
+async function savePlan(p) {
+  savePlansCache();
+  if (!db) return;
+  try {
+    const data = planToFirestoreData(p);
+    if (p._firestoreId) {
+      await db.collection('venues').doc(p._firestoreId).set(data, { merge: true });
+    } else {
+      const ref = await db.collection('venues').add(data);
+      p._firestoreId = ref.id;
+    }
+    savePlansCache();
+  } catch(e) {
+    console.warn('[Venue Explorer] Plan save failed:', e);
+  }
+}
+
+async function deletePlan(p) {
+  const idx = plans.indexOf(p);
+  if (idx !== -1) plans.splice(idx, 1);
+  savePlansCache();
+  if (!db || !p._firestoreId) return;
+  try {
+    await db.collection('venues').doc(p._firestoreId).delete();
+  } catch(e) {
+    console.warn('[Venue Explorer] Plan delete failed:', e);
+  }
 }
 
 function loadCustomVenues() { return loadAllVenues(); }
@@ -2516,8 +2984,12 @@ async function deleteVenueFromFirestore(venue) {
   }
 }
 
-function openAddVenueModal(venueToEdit) {
+// prefill: { name, location, type } for a new venue; fromPlan: the upcoming / wish list
+// entry being rated, removed once the new venue is saved.
+let ratingPlan = null;
+function openAddVenueModal(venueToEdit, prefill, fromPlan) {
   editingVenue = venueToEdit || null;
+  ratingPlan = fromPlan || null;
   const title = document.getElementById('addVenueModalTitle');
   const submitText = document.getElementById('addVenueSubmitText');
 
@@ -2542,6 +3014,13 @@ function openAddVenueModal(venueToEdit) {
     document.getElementById('av-food').value = 7;
     document.getElementById('av-service').value = 7;
     document.getElementById('av-experience').value = 7;
+    if (prefill) {
+      title.textContent = 'Rate ' + prefill.name;
+      document.getElementById('av-name').value = prefill.name || '';
+      document.getElementById('av-location').value = prefill.location || '';
+      const typeSel = document.getElementById('av-type');
+      if (prefill.type && [...typeSel.options].some(o => o.value === prefill.type)) typeSel.value = prefill.type;
+    }
   }
   syncAddVenueScoreLabel();
 
@@ -2560,6 +3039,7 @@ document.getElementById('av-type').addEventListener('change', syncAddVenueScoreL
 function closeAddVenueModal() {
   document.getElementById('addVenueOverlay').classList.remove('open');
   editingVenue = null;
+  ratingPlan = null;
   setAddVenueLoading(false);
 }
 
@@ -2683,6 +3163,12 @@ document.getElementById('addVenueSubmit').addEventListener('click', async functi
 
     venues.push(newVenue);
     await saveVenueToFirestore(newVenue);
+    // Rated from Upcoming / Wish List: it's been visited, so take it off the list
+    if (ratingPlan) {
+      const done = ratingPlan;
+      ratingPlan = null;
+      deletePlan(done);
+    }
     updateFiltersAfterChange();
     applyFilters();
     closeAddVenueModal();
@@ -2694,6 +3180,99 @@ document.getElementById('addVenueSubmit').addEventListener('click', async functi
       setTimeout(function() { selectVenue(newVenue); }, 400);
     }
   }
+});
+
+// ── UPCOMING / WISH LIST MODAL ──
+let editingPlan = null;
+let planStatus = 'wishlist';
+document.getElementById('pl-type').innerHTML = document.getElementById('av-type').innerHTML;
+
+function setPlanStatus(status) {
+  planStatus = status;
+  document.querySelectorAll('#planStatusPills .pill-btn').forEach(b => {
+    const on = b.dataset.status === status;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on);
+  });
+  document.getElementById('pl-date-group').style.visibility = status === 'upcoming' ? 'visible' : 'hidden';
+  if (!editingPlan) {
+    document.getElementById('planModalTitle').textContent = status === 'upcoming' ? 'Add Upcoming Booking' : 'Add to Wish List';
+  }
+}
+
+function openPlanModal(plan, status) {
+  editingPlan = plan || null;
+  document.getElementById('planModalTitle').textContent = editingPlan ? 'Edit ' + editingPlan.name : '';
+  document.getElementById('pl-name').value = editingPlan ? editingPlan.name : '';
+  document.getElementById('pl-location').value = editingPlan ? editingPlan.location : '';
+  document.getElementById('pl-notes').value = editingPlan ? (editingPlan.notes || '') : '';
+  document.getElementById('pl-date').value = editingPlan ? (editingPlan.visitDate || '') : '';
+  const typeSel = document.getElementById('pl-type');
+  typeSel.value = editingPlan && [...typeSel.options].some(o => o.value === editingPlan.type)
+    ? editingPlan.type
+    : 'Fine Dining Restaurant (A La Carte)';
+  setPlanStatus(status || (editingPlan ? editingPlan.status : 'wishlist'));
+  setPlanSaving(false);
+  document.getElementById('planOverlay').classList.add('open');
+  // "Booked it" jumps straight to the date
+  const focusId = editingPlan && status === 'upcoming' && editingPlan.status !== 'upcoming' ? 'pl-date' : 'pl-name';
+  setTimeout(() => document.getElementById(focusId).focus(), 50);
+}
+
+function closePlanModal() {
+  document.getElementById('planOverlay').classList.remove('open');
+  editingPlan = null;
+}
+
+function setPlanSaving(on) {
+  const btn = document.getElementById('planSubmit');
+  btn.disabled = on;
+  btn.classList.toggle('loading', on);
+  document.getElementById('planSubmitText').textContent = on ? 'Saving…' : 'Save';
+}
+
+document.getElementById('planStatusPills').addEventListener('click', (e) => {
+  const b = e.target.closest('.pill-btn');
+  if (b) setPlanStatus(b.dataset.status);
+});
+document.getElementById('planClose').addEventListener('click', closePlanModal);
+document.getElementById('planCancel').addEventListener('click', closePlanModal);
+document.getElementById('planOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closePlanModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.getElementById('planOverlay').classList.contains('open')) closePlanModal();
+});
+
+document.getElementById('planSubmit').addEventListener('click', async () => {
+  const name = document.getElementById('pl-name').value.trim();
+  const location = document.getElementById('pl-location').value.trim();
+  if (!name) { document.getElementById('pl-name').focus(); return; }
+  if (!location) { document.getElementById('pl-location').focus(); return; }
+  const fields = {
+    name,
+    location,
+    type: document.getElementById('pl-type').value,
+    status: planStatus,
+    visitDate: planStatus === 'upcoming' ? (document.getElementById('pl-date').value || null) : null,
+    notes: document.getElementById('pl-notes').value.trim(),
+  };
+
+  setPlanSaving(true);
+  let plan = editingPlan;
+  if (plan) {
+    Object.assign(plan, fields);
+  } else {
+    plan = Object.assign({ createdAt: Date.now(), source: 'plan' }, fields);
+    plans.push(plan);
+  }
+  await savePlan(plan);
+  closePlanModal();
+
+  // Show it where it landed
+  state.listCategory = 'plans';
+  if (state.tab !== 'list') document.querySelector('[data-tab="list"]').click();
+  applyFilters(true);
 });
 
 // ── AI VENUE SEARCH ──

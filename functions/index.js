@@ -75,6 +75,8 @@ Be accurate. If you are not confident a hotel holds Michelin Keys or is on The W
 `;
 
 const isHotelType = (type) => /hotel/i.test(type || '');
+// Upcoming bookings and wish list entries live in `venues` too, but haven't been visited or rated
+const isPlan = (v) => v.status === 'upcoming' || v.status === 'wishlist';
 const enrichmentPromptFor = (venue) =>
   (isHotelType(venue.type) ? HOTEL_ENRICHMENT_PROMPT : ENRICHMENT_PROMPT)(venue.name, venue.type, venue.location);
 
@@ -85,7 +87,7 @@ exports.enrichVenueOnCreate = onDocumentCreated('venues/{venueId}', async (event
 
   const venue = snap.data();
   if (venue.source !== 'user') return null;
-  if (venue.enriched) return null;
+  if (venue.enriched || isPlan(venue)) return null;
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
@@ -134,6 +136,7 @@ exports.recommendVenues = onCall({ timeoutSeconds: 60, memory: '256MiB' }, async
   const venues = [];
   snapshot.forEach(doc => {
     const v = doc.data();
+    if (isPlan(v)) return;
     venues.push({
       name: v.name,
       type: v.type,

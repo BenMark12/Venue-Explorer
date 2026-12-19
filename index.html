@@ -882,6 +882,77 @@ input[type="range"]::-moz-range-thumb {
 }
 .drawer-link svg { flex-shrink: 0; }
 
+/* Map location: confirm or move a venue's pin */
+.loc-section { display: flex; flex-direction: column; gap: 10px; }
+.loc-map {
+  width: 100%;
+  height: 200px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--border-light);
+}
+.loc-section.editing .loc-map { height: 280px; border-color: var(--accent); }
+.loc-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+.loc-status strong { color: var(--text-primary); font-weight: 600; }
+.loc-status-icon {
+  flex-shrink: 0;
+  width: 18px; height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+  background: var(--border-light); color: var(--text-secondary);
+}
+.loc-status.confirmed .loc-status-icon { background: var(--green-bg); color: var(--green); }
+.loc-status.unconfirmed .loc-status-icon { background: var(--amber-bg); color: var(--amber); }
+.loc-sub { display: block; margin-top: 2px; font-size: 12px; color: var(--text-tertiary); }
+.loc-sub.error { color: var(--red); }
+.loc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.loc-btn {
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-body);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.loc-btn:hover { border-color: var(--accent); color: var(--accent); }
+.loc-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.loc-btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #fff; }
+.loc-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.loc-search { display: flex; gap: 8px; }
+.loc-search .form-input { flex: 1; min-width: 0; }
+.loc-results { display: flex; flex-direction: column; gap: 4px; }
+.loc-results:empty { display: none; }
+.loc-result {
+  text-align: left;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.loc-result:hover, .loc-result.active { border-color: var(--accent); background: var(--accent-light); }
+.loc-result span { display: block; margin-top: 1px; font-size: 12px; font-weight: 400; color: var(--text-tertiary); }
+.loc-hint { font-size: 12px; line-height: 1.45; color: var(--text-tertiary); }
+
 /* Google Maps info window */
 .gm-style .gm-style-iw-c {
   border-radius: 10px !important;
@@ -1991,11 +2062,18 @@ async function geocodeVenue(venue) {
   const key = venue.name + ', ' + venue.location;
   if (geocodeCache[key]) return geocodeCache[key];
 
+  // Pins that are only a guess (Google found nothing), so the drawer can say so
+  const markApprox = function(approx) {
+    geocodeCache._approx = geocodeCache._approx || {};
+    if (approx) geocodeCache._approx[key] = 1; else delete geocodeCache._approx[key];
+  };
+
   // Try Google Places first (most accurate)
   if (placesReady) {
     const googleCoords = await geocodeWithGoogle(venue);
     if (googleCoords) {
       geocodeCache[key] = googleCoords;
+      markApprox(false);
       saveGeoCache();
       return googleCoords;
     }
@@ -2007,6 +2085,7 @@ async function geocodeVenue(venue) {
     const jitter = function() { return (Math.random() - 0.5) * 0.004; };
     var coords = [fb[0] + jitter(), fb[1] + jitter()];
     geocodeCache[key] = coords;
+    markApprox(true);
     saveGeoCache();
     return coords;
   }
@@ -2014,18 +2093,22 @@ async function geocodeVenue(venue) {
   // Unknown cluster
   var unk = [51.48, -0.18 + Math.random() * 0.02];
   geocodeCache[key] = unk;
+  markApprox(true);
   saveGeoCache();
   return unk;
 }
 
+// Venues with a pin the user confirmed keep it: no automatic geocoding for them
 async function geocodeAll() {
   var statusEl = document.getElementById('geocodeStatus');
   var textEl = document.getElementById('geocodeText');
   var needsGeocode = venues.filter(function(v) {
-    return !geocodeCache[v.name + ', ' + v.location];
+    return !isPinConfirmed(v) && !geocodeCache[v.name + ', ' + v.location];
   });
   if (needsGeocode.length === 0) {
-    venues.forEach(function(v) { v.coords = geocodeCache[v.name + ', ' + v.location]; });
+    venues.forEach(function(v) {
+      if (!isPinConfirmed(v)) v.coords = geocodeCache[v.name + ', ' + v.location];
+    });
     return;
   }
   statusEl.classList.add('active');
@@ -2034,6 +2117,7 @@ async function geocodeAll() {
   for (var i = 0; i < venues.length; i++) {
     var v = venues[i];
     var key = v.name + ', ' + v.location;
+    if (isPinConfirmed(v)) continue;
     if (geocodeCache[key]) {
       v.coords = geocodeCache[key];
       continue;
@@ -2707,6 +2791,9 @@ function openDrawer(v) {
     <div style="font-size:13px;color:var(--text-secondary);line-height:1.55">${v.knownFor}</div>
     ` : ''}
 
+    <div class="drawer-section-label">Map location</div>
+    <div class="loc-section" id="drawerLoc"></div>
+
     <div class="drawer-section-label">Photos</div>
     <div class="drawer-photos" id="drawerPhotos">
       <div class="drawer-photo hero"><div class="photo-shimmer"></div></div>
@@ -2736,6 +2823,10 @@ function openDrawer(v) {
       </a>
     </div>
   `;
+
+  locEdit = null; // a pin move left unsaved on another venue is dropped
+  locNotice = null;
+  renderDrawerLocation(v);
 
   drawer.classList.add('open');
   overlay.classList.add('open');
@@ -2812,6 +2903,7 @@ function scoreBarHTML(label, val) {
 }
 
 function closeDrawer() {
+  locEdit = null;
   document.getElementById('drawer').classList.remove('open');
   document.getElementById('drawerOverlay').classList.remove('open');
   state.selectedVenue = null;
@@ -2821,6 +2913,339 @@ function closeDrawer() {
 document.getElementById('drawerClose').addEventListener('click', closeDrawer);
 document.getElementById('drawerOverlay').addEventListener('click', closeDrawer);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+
+// ── MAP LOCATION: confirm or move a venue's pin ──
+// Automatic pins come from a Google text search for "name, location" and can
+// land on the wrong place. A pin the user confirms or places is saved to
+// Firestore with coordsConfirmed, and then wins over automatic geocoding on
+// every device. One small map is created once and moved into each drawer.
+let locMap = null, locMarker = null, locMapEl = null;
+// While a pin is being moved: { venue, coords, address, placeId, label, anchor, moved, results, msg, error, saving }
+let locEdit = null;
+let locNotice = null; // one-off message under the status, e.g. a failed cloud save
+
+function hasPin(v) {
+  return Array.isArray(v.coords) && v.coords.length === 2
+    && v.coords.every(n => typeof n === 'number' && isFinite(n));
+}
+function isPinConfirmed(v) { return !!v.coordsConfirmed && hasPin(v); }
+function isPinApprox(v) {
+  const approx = geocodeCache._approx || {};
+  return !v.coordsConfirmed && !!approx[v.name + ', ' + v.location];
+}
+const round6 = n => Math.round(n * 1e6) / 1e6; // about 10 cm
+function fmtCoords(c) { return c[0].toFixed(5) + ', ' + c[1].toFixed(5); }
+
+function metresBetween(a, b) {
+  const rad = Math.PI / 180;
+  const dLat = (b[0] - a[0]) * rad, dLng = (b[1] - a[1]) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+
+function ensureLocMap() {
+  if (locMap) return true;
+  if (!window.google || !google.maps || !google.maps.Map) return false;
+  locMapEl = document.createElement('div');
+  locMapEl.className = 'loc-map';
+  // Default Google styling: business names on the base map show whether the pin sits on the venue
+  locMap = new google.maps.Map(locMapEl, {
+    center: { lat: 51.51, lng: -0.12 },
+    zoom: 17,
+    mapTypeControl: false,
+    streetViewControl: false,
+    fullscreenControl: false,
+    zoomControl: true,
+    clickableIcons: false,
+    gestureHandling: 'cooperative',
+  });
+  locMarker = new google.maps.Marker({ map: locMap, position: locMap.getCenter() });
+  locMarker.addListener('dragend', () => { if (locEdit) movePinTo(locMarker.getPosition(), null, false); });
+  locMap.addListener('click', e => {
+    if (!locEdit || !e.latLng) return;
+    if (e.placeId) {
+      e.stop(); // no Google info window: snap the pin to that business instead
+      snapToPlace(e.placeId, e.latLng);
+    } else {
+      movePinTo(e.latLng, null, false);
+    }
+  });
+  return true;
+}
+
+// Point the small map at the venue (or at the pin being moved)
+function syncLocMap() {
+  const v = _drawerVenueRef;
+  if (!locMap || !v) return;
+  const editing = !!locEdit;
+  const coords = editing ? locEdit.coords : (hasPin(v) ? v.coords : null);
+  locMap.setOptions({ clickableIcons: editing, gestureHandling: editing ? 'greedy' : 'cooperative' });
+  locMarker.setDraggable(editing);
+  locMarker.setVisible(!!coords);
+  if (coords) {
+    const pos = { lat: coords[0], lng: coords[1] };
+    locMarker.setPosition(pos);
+    locMap.setCenter(pos);
+    locMap.setZoom(17);
+  } else {
+    const fb = getFallback(v.location || '') || [51.51, -0.12];
+    locMap.setCenter({ lat: fb[0], lng: fb[1] });
+    locMap.setZoom(13);
+  }
+}
+
+function renderDrawerLocation(v) {
+  const box = document.getElementById('drawerLoc');
+  if (!box) return;
+  const mapOK = ensureLocMap();
+  const editing = !!locEdit;
+  box.classList.toggle('editing', editing);
+
+  if (editing) {
+    box.innerHTML = `
+      <div class="loc-search">
+        <input class="form-input" id="locSearchInput" type="text" autocomplete="off"
+          placeholder="Search a venue or address, or paste coordinates"
+          aria-label="Search Google for the venue's location" value="${esc(v.name + ', ' + v.location)}">
+        <button class="loc-btn primary" id="locSearchBtn" type="button">Search</button>
+      </div>
+      <div class="loc-results" id="locResults"></div>
+      <div id="locMapSlot"></div>
+      <div id="locStatus"></div>
+      <div class="loc-hint">Pick a search result, drag the pin, or click the map. Clicking a business's own icon on the map snaps the pin to it.</div>
+      <div class="loc-actions">
+        <button class="loc-btn primary" id="locSaveBtn" type="button">Save location</button>
+        <button class="loc-btn" id="locCancelBtn" type="button">Cancel</button>
+      </div>`;
+    const input = document.getElementById('locSearchInput');
+    document.getElementById('locSearchBtn').addEventListener('click', () => runLocSearch(input.value));
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); runLocSearch(input.value); } });
+    document.getElementById('locSaveBtn').addEventListener('click', saveLocEdit);
+    document.getElementById('locCancelBtn').addEventListener('click', () => {
+      locEdit = null;
+      renderDrawerLocation(v);
+    });
+  } else {
+    const confirmed = isPinConfirmed(v);
+    box.innerHTML = `
+      <div id="locMapSlot"></div>
+      <div id="locStatus"></div>
+      <div class="loc-actions">
+        ${hasPin(v) && !confirmed ? '<button class="loc-btn primary" id="locConfirmBtn" type="button">Confirm location</button>' : ''}
+        ${mapOK ? `<button class="loc-btn" id="locMoveBtn" type="button">${hasPin(v) ? 'Move pin' : 'Set location'}</button>` : ''}
+      </div>`;
+    const confirmBtn = document.getElementById('locConfirmBtn');
+    if (confirmBtn) confirmBtn.addEventListener('click', async () => {
+      confirmBtn.disabled = true;
+      v.coordsConfirmed = true;
+      await afterPinSaved(v);
+    });
+    const moveBtn = document.getElementById('locMoveBtn');
+    if (moveBtn) moveBtn.addEventListener('click', () => {
+      const start = hasPin(v) ? v.coords.slice() : null;
+      locEdit = {
+        venue: v,
+        coords: start,
+        address: v.address || '',
+        placeId: v.placeId || null,
+        label: '',
+        // a saved address still applies while the pin only moves a little
+        anchor: start && v.address ? start : null,
+        moved: false, results: [], msg: '', error: false, saving: false,
+      };
+      locNotice = null;
+      renderDrawerLocation(v);
+      const input = document.getElementById('locSearchInput');
+      if (input) { input.focus(); input.select(); }
+    });
+  }
+
+  const slot = document.getElementById('locMapSlot');
+  if (mapOK && (editing || hasPin(v))) slot.replaceWith(locMapEl);
+  else slot.remove();
+  syncLocMap();
+  renderLocParts();
+}
+
+// Redraws the parts that change while a pin is moved, leaving the search box alone
+function renderLocParts() {
+  const v = _drawerVenueRef;
+  const status = document.getElementById('locStatus');
+  if (!v || !status) return;
+  const icon = ch => `<span class="loc-status-icon">${ch}</span>`;
+  const notice = locNotice ? `<span class="loc-sub${locNotice.error ? ' error' : ''}">${esc(locNotice.text)}</span>` : '';
+
+  if (locEdit) {
+    const e = locEdit;
+    let html;
+    if (e.coords && !e.moved) {
+      html = `<strong>Current pin</strong><span class="loc-sub">${e.address ? esc(e.address) : fmtCoords(e.coords)}</span>`;
+    } else if (e.coords && (e.label || e.address)) {
+      html = `<strong>${esc(e.label || 'New position')}</strong>${e.address ? `<span class="loc-sub">${esc(e.address)}</span>` : ''}`;
+    } else if (e.coords) {
+      html = `<strong>Pin at ${fmtCoords(e.coords)}</strong><span class="loc-sub">Placed by hand</span>`;
+    } else {
+      html = 'Search for the venue, or click the map to drop the pin.';
+    }
+    if (e.msg) html += `<span class="loc-sub${e.error ? ' error' : ''}">${esc(e.msg)}</span>`;
+    status.className = 'loc-status';
+    status.innerHTML = icon('⌖') + '<div>' + html + '</div>';
+
+    const results = document.getElementById('locResults');
+    results.innerHTML = e.results.map((r, i) => `
+      <button class="loc-result${e.placeId && e.placeId === r.id ? ' active' : ''}" type="button" data-i="${i}">
+        ${esc(r.name || 'Unnamed place')}<span>${esc(r.address || '')}</span>
+      </button>`).join('');
+    results.querySelectorAll('.loc-result').forEach(btn => btn.addEventListener('click', () => {
+      const r = e.results[+btn.dataset.i];
+      movePinTo(new google.maps.LatLng(r.lat, r.lng), r, true);
+    }));
+    const save = document.getElementById('locSaveBtn');
+    save.disabled = !e.coords || e.saving;
+    save.textContent = e.saving ? 'Saving…' : 'Save location';
+    return;
+  }
+
+  if (!hasPin(v)) {
+    status.className = 'loc-status unconfirmed';
+    status.innerHTML = icon('!') + `<div><strong>Not on the map yet</strong>
+      <span class="loc-sub">Set the location so this venue gets a pin.</span>${notice}</div>`;
+  } else if (isPinConfirmed(v)) {
+    status.className = 'loc-status confirmed';
+    status.innerHTML = icon('✓') + `<div><strong>Location confirmed</strong>
+      <span class="loc-sub">${v.address ? esc(v.address) : fmtCoords(v.coords)}</span>${notice}</div>`;
+  } else if (isPinApprox(v)) {
+    status.className = 'loc-status unconfirmed';
+    status.innerHTML = icon('!') + `<div><strong>Rough position</strong>
+      <span class="loc-sub">Google couldn't find this venue, so the pin sits near the middle of ${esc(v.location)}. Move it to the right spot.</span>${notice}</div>`;
+  } else {
+    status.className = 'loc-status unconfirmed';
+    status.innerHTML = icon('?') + `<div><strong>Not confirmed yet</strong>
+      <span class="loc-sub">Placed automatically from a Google search for “${esc(v.name + ', ' + v.location)}”. Check the pin sits on the venue, then confirm it or move it.</span>${notice}</div>`;
+  }
+}
+
+// place: a picked search result or map business { id, name, address }, or null for a hand-placed pin
+function movePinTo(latLng, place, pan) {
+  const e = locEdit;
+  if (!e || !latLng) return;
+  const coords = [round6(latLng.lat()), round6(latLng.lng())];
+  if (place) {
+    e.address = place.address || '';
+    e.placeId = place.id || null;
+    e.label = place.name || '';
+    e.anchor = coords;
+  } else if (!e.anchor || metresBetween(e.anchor, coords) > 150) {
+    // moved well away from the place picked: its name and address no longer apply
+    e.address = ''; e.placeId = null; e.label = ''; e.anchor = null;
+  }
+  e.coords = coords;
+  e.moved = true;
+  e.msg = ''; e.error = false;
+  locMarker.setPosition({ lat: coords[0], lng: coords[1] });
+  locMarker.setVisible(true);
+  if (pan) {
+    locMap.panTo({ lat: coords[0], lng: coords[1] });
+    if (locMap.getZoom() < 16) locMap.setZoom(17);
+  }
+  renderLocParts();
+}
+
+async function snapToPlace(placeId, latLng) {
+  const e = locEdit;
+  movePinTo(latLng, null, false); // move straight away, then fill in the details
+  try {
+    const p = new google.maps.places.Place({ id: placeId });
+    await p.fetchFields({ fields: ['displayName', 'formattedAddress', 'location'] });
+    if (locEdit !== e) return;
+    movePinTo(p.location || latLng, { id: p.id, name: p.displayName, address: p.formattedAddress }, false);
+  } catch (err) {
+    console.warn('[Venue Explorer] Place lookup failed', err);
+  }
+}
+
+async function runLocSearch(query) {
+  const e = locEdit;
+  query = (query || '').trim();
+  if (!e || !query) return;
+
+  // Coordinates pasted from Google Maps, e.g. "51.51336, -0.13284"
+  const m = query.match(/^(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)$/);
+  if (m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180) {
+    e.results = [];
+    movePinTo(new google.maps.LatLng(+m[1], +m[2]), null, true);
+    return;
+  }
+
+  e.msg = 'Searching Google…'; e.error = false; e.results = [];
+  renderLocParts();
+  try {
+    const { places } = await google.maps.places.Place.searchByText({
+      textQuery: query,
+      fields: ['displayName', 'formattedAddress', 'location'],
+      maxResultCount: 5,
+    });
+    if (locEdit !== e) return;
+    e.results = (places || []).filter(p => p.location).map(p => ({
+      id: p.id, name: p.displayName, address: p.formattedAddress,
+      lat: p.location.lat(), lng: p.location.lng(),
+    }));
+    e.msg = e.results.length ? '' : 'Nothing found. Try adding the street or area, or drop the pin by hand.';
+  } catch (err) {
+    console.warn('[Venue Explorer] Location search failed', err);
+    if (locEdit !== e) return;
+    e.msg = 'The search failed. Try again, or drop the pin by hand.';
+    e.error = true;
+  }
+  renderLocParts();
+}
+
+async function saveLocEdit() {
+  const e = locEdit;
+  if (!e || !e.coords || e.saving) return;
+  e.saving = true;
+  renderLocParts();
+  const v = e.venue;
+  v.coords = e.coords;
+  v.coordsConfirmed = true;
+  v.address = e.address || null;
+  v.placeId = e.placeId || null;
+  locEdit = null;
+  await afterPinSaved(v);
+}
+
+// Save a confirmed pin everywhere, then show it on both maps
+async function afterPinSaved(v) {
+  geocodeCache[v.name + ', ' + v.location] = v.coords;
+  if (geocodeCache._approx) delete geocodeCache._approx[v.name + ', ' + v.location];
+  saveGeoCache();
+  saveLocalCache();
+  locNotice = null;
+  if (db && v._firestoreId) {
+    try {
+      // Only the location fields: the rest of the venue is untouched
+      await db.collection('venues').doc(v._firestoreId).set({
+        coords: v.coords,
+        coordsConfirmed: true,
+        address: v.address || null,
+        placeId: v.placeId || null,
+      }, { merge: true });
+    } catch (err) {
+      console.warn('[Venue Explorer] Location save failed:', err);
+      locNotice = { text: 'Saved on this device only: the cloud save failed. Try again later.', error: true };
+    }
+  }
+
+  applyFilters(true); // rebuild the main map's markers at the new position
+  if (map && v._marker && hasPin(v)) {
+    if (activeInfoWindow) activeInfoWindow.close();
+    map.panTo({ lat: v.coords[0], lng: v.coords[1] });
+    if (map.getZoom() < 14) map.setZoom(14);
+    v._infoWindow.open(map, v._marker);
+    activeInfoWindow = v._infoWindow;
+  }
+  if (_drawerVenueRef === v) renderDrawerLocation(v);
+}
 
 // ── MOBILE FILTER PANEL ──
 (function() {
@@ -2875,6 +3300,9 @@ function venueToFirestoreData(v, source) {
     scoreScale: 100,
     liked: v.liked || '',
     coords: v.coords || null,
+    coordsConfirmed: !!v.coordsConfirmed,
+    address: v.address || null,
+    placeId: v.placeId || null,
     source: source || v.source || 'user',
   };
 }
@@ -3200,6 +3628,7 @@ document.getElementById('addVenueSubmit').addEventListener('click', async functi
   if (editingVenue) {
     // ── EDIT existing venue ──
     const locationChanged = editingVenue.location !== location || editingVenue.name !== name;
+    const oldKey = editingVenue.name + ', ' + editingVenue.location;
 
     // Update in-place
     editingVenue.name = name;
@@ -3214,11 +3643,17 @@ document.getElementById('addVenueSubmit').addEventListener('click', async functi
     editingVenue.liked = liked;
     // preserve source — editing a csv venue keeps it as csv, user venue stays user
 
-    // Re-geocode if name or location changed
+    // Re-geocode if name or location changed, unless the pin was confirmed by
+    // hand: that stays put (and can be moved from the drawer)
     if (locationChanged) {
-      const oldKey = editingVenue.name + ', ' + editingVenue.location;
       delete geocodeCache[oldKey];
-      editingVenue.coords = await geocodeVenue(editingVenue);
+      if (geocodeCache._approx) delete geocodeCache._approx[oldKey];
+      if (isPinConfirmed(editingVenue)) {
+        geocodeCache[editingVenue.name + ', ' + editingVenue.location] = editingVenue.coords;
+        saveGeoCache();
+      } else {
+        editingVenue.coords = await geocodeVenue(editingVenue);
+      }
       if (placesReady) {
         delete photoCache[editingVenue.name + '|' + editingVenue.location];
         savePhotoCache();
@@ -3229,10 +3664,11 @@ document.getElementById('addVenueSubmit').addEventListener('click', async functi
     await saveVenueToFirestore(editingVenue);
     updateFiltersAfterChange();
     applyFilters(true);
+    const edited = editingVenue; // closing the modal clears editingVenue
     closeAddVenueModal();
 
     // Reopen drawer with updated data
-    setTimeout(function() { selectVenue(editingVenue); }, 100);
+    setTimeout(function() { selectVenue(edited); }, 100);
 
   } else {
     // ── ADD new venue ──

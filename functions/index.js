@@ -75,6 +75,13 @@ Be accurate. If you are not confident a hotel holds Michelin Keys or is on The W
 `;
 
 const isHotelType = (type) => /hotel/i.test(type || '');
+// Scores run 1–100. Venues saved while the scale was 1–10 have no scoreScale field:
+// convert them here (x10). Keep in sync with toScoreScale100() in index.html.
+const scoreOn100 = (v, score) => {
+  const n = Number(score);
+  if (v.scoreScale === 100 || score === null || score === undefined || score === '' || !isFinite(n)) return score;
+  return Math.round(n * 100) / 10;
+};
 // Upcoming bookings and wish list entries live in `venues` too, but haven't been visited or rated
 const isPlan = (v) => v.status === 'upcoming' || v.status === 'wishlist';
 const enrichmentPromptFor = (venue) =>
@@ -142,10 +149,11 @@ exports.recommendVenues = onCall({ timeoutSeconds: 60, memory: '256MiB' }, async
       type: v.type,
       location: v.location,
       reason: v.reason,
-      food: v.food,
-      service: v.service,
-      experience: v.experience,
-      overall: v.overall,
+      food: scoreOn100(v, v.food),
+      service: scoreOn100(v, v.service),
+      experience: scoreOn100(v, v.experience),
+      overall: scoreOn100(v, v.overall),
+      scoreScale: 100,
       liked: v.liked || '',
       cuisineStyle: v.cuisineStyle || '',
       knownFor: v.knownFor || '',
@@ -164,7 +172,7 @@ exports.recommendVenues = onCall({ timeoutSeconds: 60, memory: '256MiB' }, async
 
   const venueList = venues.map((v, i) =>
     `${i + 1}. ${v.name} (${v.type}, ${v.location})
-   Overall: ${v.overall}/10 | ${isHotelType(v.type) ? 'Rooms' : 'Food'}: ${v.food} | Service: ${v.service} | Experience: ${v.experience}
+   Overall: ${v.overall}/100 | ${isHotelType(v.type) ? 'Rooms' : 'Food'}: ${v.food} | Service: ${v.service} | ${isHotelType(v.type) ? 'Location' : 'Experience'}: ${v.experience}
    Occasion: ${v.reason}
    ${v.cuisineStyle ? `Cuisine: ${v.cuisineStyle}` : ''}
    ${v.hotelStyle ? `Hotel style: ${v.hotelStyle}` : ''}
@@ -180,7 +188,7 @@ exports.recommendVenues = onCall({ timeoutSeconds: 60, memory: '256MiB' }, async
 
   const prompt = `You are a personal dining, drinks and hotel advisor with deep knowledge of restaurants, bars and hotels. Based on the user's request, recommend the top 3 venues from the list below.
 
-Venues of type "Hotel" are places to stay; for them the Rooms score replaces Food. Recommend hotels when the user is looking for somewhere to stay, and restaurants or bars when they want to eat or drink. Only mix the two if the request asks for both. If fewer than 3 venues genuinely fit, return only those that do.
+All scores are the user's own ratings out of 100. Venues of type "Hotel" are places to stay; for them the Rooms score replaces Food and the Location score replaces Experience. Recommend hotels when the user is looking for somewhere to stay, and restaurants or bars when they want to eat or drink. Only mix the two if the request asks for both. If fewer than 3 venues genuinely fit, return only those that do.
 
 User is looking for: "${query}"
 

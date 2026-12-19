@@ -762,7 +762,7 @@ input[type="range"]::-moz-range-thumb {
   border-radius: 8px;
   transition: width 400ms cubic-bezier(0.4, 0, 0.2, 1);
 }
-.score-bar-val { font-size: 13px; font-weight: 700; width: 30px; text-align: right; }
+.score-bar-val { font-size: 13px; font-weight: 700; width: 36px; text-align: right; }
 
 /* Note block */
 .note-block {
@@ -1486,19 +1486,19 @@ input[type="range"]::-moz-range-thumb {
       <div class="slider-group">
         <div class="slider-row">
           <div class="slider-header"><span class="slider-name" id="foodSliderName">Food / Drinks</span><span class="slider-val" id="foodVal">0</span></div>
-          <input type="range" id="foodSlider" min="0" max="10" step="0.5" value="0" aria-label="Minimum Food/Drinks score">
+          <input type="range" id="foodSlider" min="0" max="100" step="5" value="0" aria-label="Minimum Food/Drinks score">
         </div>
         <div class="slider-row">
           <div class="slider-header"><span class="slider-name">Service</span><span class="slider-val" id="serviceVal">0</span></div>
-          <input type="range" id="serviceSlider" min="0" max="10" step="0.5" value="0" aria-label="Minimum Service score">
+          <input type="range" id="serviceSlider" min="0" max="100" step="5" value="0" aria-label="Minimum Service score">
         </div>
         <div class="slider-row">
-          <div class="slider-header"><span class="slider-name">Experience</span><span class="slider-val" id="experienceVal">0</span></div>
-          <input type="range" id="experienceSlider" min="0" max="10" step="0.5" value="0" aria-label="Minimum Experience score">
+          <div class="slider-header"><span class="slider-name" id="experienceSliderName">Experience</span><span class="slider-val" id="experienceVal">0</span></div>
+          <input type="range" id="experienceSlider" min="0" max="100" step="5" value="0" aria-label="Minimum Experience score">
         </div>
         <div class="slider-row">
           <div class="slider-header"><span class="slider-name">Overall</span><span class="slider-val" id="overallVal">0</span></div>
-          <input type="range" id="overallSlider" min="0" max="10" step="0.5" value="0" aria-label="Minimum Overall score">
+          <input type="range" id="overallSlider" min="0" max="100" step="5" value="0" aria-label="Minimum Overall score">
         </div>
       </div>
     </div>
@@ -1667,19 +1667,19 @@ input[type="range"]::-moz-range-thumb {
       </div>
       <hr class="form-divider">
       <div class="form-group">
-        <div class="filter-label" style="margin-bottom:10px">Scores (1–10)</div>
+        <div class="filter-label" style="margin-bottom:10px">Scores (1–100)</div>
         <div class="score-grid">
           <div class="score-input-group">
             <label class="form-label" for="av-food" id="av-food-label">Food / Drinks</label>
-            <input class="score-number" id="av-food" type="number" min="1" max="10" step="0.1" value="7">
+            <input class="score-number" id="av-food" type="number" min="1" max="100" step="1" value="70">
           </div>
           <div class="score-input-group">
             <label class="form-label" for="av-service">Service</label>
-            <input class="score-number" id="av-service" type="number" min="1" max="10" step="0.1" value="7">
+            <input class="score-number" id="av-service" type="number" min="1" max="100" step="1" value="70">
           </div>
           <div class="score-input-group">
-            <label class="form-label" for="av-experience">Experience</label>
-            <input class="score-number" id="av-experience" type="number" min="1" max="10" step="0.1" value="7">
+            <label class="form-label" for="av-experience" id="av-experience-label">Experience</label>
+            <input class="score-number" id="av-experience" type="number" min="1" max="100" step="1" value="70">
           </div>
         </div>
       </div>
@@ -1823,14 +1823,15 @@ function parseCSV(csv) {
       const service = parseFloat(fields[5]) || 0;
       const experience = parseFloat(fields[6]) || 0;
       const overall = Math.round(((food + service + experience) / 3) * 10) / 10;
-      data.push({
+      // CSV scores are on the old 1–10 scale
+      data.push(toScoreScale100({
         name: fields[0],
         type: fields[1],
         location: fields[2],
         reason: fields[3],
         food, service, experience, overall,
         liked: fields[7] || '',
-      });
+      }));
     }
     i++;
   }
@@ -1852,28 +1853,34 @@ function shortType(t) {
 
 // ── HOTELS ──
 // Hotels share the venue data model: the `food` score is shown as "Rooms",
-// and enrichment uses hotel fields (michelinKeys, worlds50bestHotels,
-// starRating, hotelStyle) instead of the restaurant ones.
+// the `experience` score as "Location", and enrichment uses hotel fields
+// (michelinKeys, worlds50bestHotels, starRating, hotelStyle) instead of the
+// restaurant ones.
 function isHotelType(t) { return /hotel/i.test(t || ''); }
 function isHotel(v) { return !!v && isHotelType(v.type); }
 function firstScoreLabel(v) { return isHotel(v) ? 'Rooms' : 'Food / Drinks'; }
-function firstScoreShort(v) { return isHotel(v) ? 'Rooms' : 'Food'; }
+function thirdScoreLabel(v) { return isHotel(v) ? 'Location' : 'Experience'; }
 function typeBadgeClass(v) { return isHotel(v) ? 'badge badge-type badge-hotel' : 'badge badge-type'; }
 
-// The Food/Drinks slider and sort option also cover hotel Rooms scores,
-// so their label follows what the Type filter is showing.
-function updateFirstScoreLabels() {
+// Reasons offered in the Add / Edit form only when the type is Hotel
+const HOTEL_ONLY_REASONS = ['Big Trip'];
+
+// The Food/Drinks and Experience sliders and sort options also cover the hotel
+// Rooms and Location scores, so their labels follow what the Type filter is showing.
+function updateHotelScoreLabels() {
   const types = [...state.activeTypes];
   const hasHotels = venues.some(isHotel);
-  let label = 'Food / Drinks';
-  if (types.length && types.every(isHotelType)) {
-    label = 'Rooms';
-  } else if (hasHotels && (types.length === 0 || types.some(isHotelType))) {
-    label = 'Food / Drinks · Rooms';
-  }
-  document.getElementById('foodSliderName').textContent = label;
-  document.getElementById('foodSlider').setAttribute('aria-label', 'Minimum ' + label + ' score');
-  document.querySelector('#sortSelect option[value="food"]').textContent = 'Sort: ' + label;
+  const onlyHotels = types.length && types.every(isHotelType);
+  const mixed = !onlyHotels && hasHotels && (types.length === 0 || types.some(isHotelType));
+  [
+    { key: 'food', venue: 'Food / Drinks', hotel: 'Rooms' },
+    { key: 'experience', venue: 'Experience', hotel: 'Location' },
+  ].forEach(s => {
+    const label = onlyHotels ? s.hotel : mixed ? s.venue + ' · ' + s.hotel : s.venue;
+    document.getElementById(s.key + 'SliderName').textContent = label;
+    document.getElementById(s.key + 'Slider').setAttribute('aria-label', 'Minimum ' + label + ' score');
+    document.querySelector('#sortSelect option[value="' + s.key + '"]').textContent = 'Sort: ' + label;
+  });
 }
 
 // ── FALLBACK COORDINATES ──
@@ -2136,26 +2143,41 @@ function initGoogleMap() {
   });
 }
 
+// Scores run 1–100. Venues saved while the scale was 1–10 have no
+// scoreScale field: convert them in memory when they load (x10, so 8.5 -> 85).
+// They're written back on the new scale the next time they're saved.
+function toScoreScale100(v) {
+  if (!v || v.scoreScale === 100) return v;
+  ['food', 'service', 'experience', 'overall'].forEach(function(k) {
+    const n = Number(v[k]);
+    if (v[k] !== null && v[k] !== undefined && v[k] !== '' && isFinite(n)) {
+      v[k] = Math.round(n * 100) / 10; // x10, trimming float noise
+    }
+  });
+  v.scoreScale = 100;
+  return v;
+}
+
 function scoreColor(v) {
-  if (v >= 9) return 'silver';
-  if (v >= 7) return 'green';
-  if (v >= 5) return 'amber';
+  if (v >= 90) return 'silver';
+  if (v >= 70) return 'green';
+  if (v >= 50) return 'amber';
   return 'red';
 }
 function scoreColorHex(v) {
-  if (v >= 9) return '#7D909F';
-  if (v >= 7) return '#2D8A56';
-  if (v >= 5) return '#C08B2D';
+  if (v >= 90) return '#7D909F';
+  if (v >= 70) return '#2D8A56';
+  if (v >= 50) return '#C08B2D';
   return '#C44D3E';
 }
 function scoreColorVar(v) {
-  if (v >= 9) return 'var(--silver)';
-  if (v >= 7) return 'var(--green)';
-  if (v >= 5) return 'var(--amber)';
+  if (v >= 90) return 'var(--silver)';
+  if (v >= 70) return 'var(--green)';
+  if (v >= 50) return 'var(--amber)';
   return 'var(--red)';
 }
-// Format a score for display: whole numbers stay whole ("7"), decimals show
-// one place ("7.5"), and any floating-point noise is trimmed ("7.6666" -> "7.7").
+// Format a score for display: whole numbers stay whole ("85"), decimals show
+// one place ("72.5"), and any floating-point noise is trimmed ("76.666" -> "76.7").
 function fmtScore(v) {
   const n = Number(v);
   if (!isFinite(n)) return v;
@@ -2273,9 +2295,9 @@ function updateMarkers(filtered, skipFitBounds) {
 
 // ── LIST: category tabs + league tables ──
 const LIST_CATEGORIES = {
-  restaurants: { label: 'restaurants', first: 'Food' },
-  bars: { label: 'bars', first: 'Drinks' },
-  hotels: { label: 'hotels', first: 'Rooms' },
+  restaurants: { label: 'restaurants', first: 'Food', third: 'Experience', thirdShort: 'Exp' },
+  bars: { label: 'bars', first: 'Drinks', third: 'Experience', thirdShort: 'Exp' },
+  hotels: { label: 'hotels', first: 'Rooms', third: 'Location', thirdShort: 'Loc' },
 };
 
 function venueCategory(v) {
@@ -2331,7 +2353,7 @@ function leagueTableHTML(rows, cat) {
   const cols = [
     { key: 'food', full: cat.first, short: cat.first },
     { key: 'service', full: 'Service', short: 'Svc' },
-    { key: 'experience', full: 'Experience', short: 'Exp' },
+    { key: 'experience', full: cat.third, short: cat.thirdShort },
     { key: 'overall', full: 'Overall', short: 'Ovr' },
   ];
   const sortKey = state.sort;
@@ -2537,7 +2559,7 @@ function applyFilters(skipFitBounds) {
   document.getElementById('resultCount').innerHTML = `Showing <strong>${filtered.length}</strong> of <strong>${venues.length}</strong>`;
   renderList(filtered);
   updateMarkers(filtered, skipFitBounds);
-  updateFirstScoreLabels();
+  updateHotelScoreLabels();
   document.getElementById('mapLegend').classList.toggle('show', venues.some(isHotel));
 }
 
@@ -2638,7 +2660,7 @@ function openDrawer(v) {
     <div class="score-breakdown">
       ${scoreBarHTML(firstScoreLabel(v), v.food)}
       ${scoreBarHTML('Service', v.service)}
-      ${scoreBarHTML('Experience', v.experience)}
+      ${scoreBarHTML(thirdScoreLabel(v), v.experience)}
       ${scoreBarHTML('Overall', v.overall)}
     </div>
 
@@ -2744,7 +2766,7 @@ async function loadDrawerPhotos(v) {
 }
 
 function scoreBarHTML(label, val) {
-  const pct = (val / 10) * 100;
+  const pct = Math.max(0, Math.min(100, Number(val) || 0));
   const color = scoreColorVar(val);
   return `<div class="score-bar-row">
     <span class="score-bar-label">${label}</span>
@@ -2814,6 +2836,7 @@ function venueToFirestoreData(v, source) {
     service: v.service,
     experience: v.experience,
     overall: v.overall,
+    scoreScale: 100,
     liked: v.liked || '',
     coords: v.coords || null,
     source: source || v.source || 'user',
@@ -2862,7 +2885,7 @@ async function loadAllVenues() {
           const data = doc.data();
           data._firestoreId = doc.id;
           // Upcoming / wish list entries share the collection but aren't rated venues
-          if (isPlanDoc(data)) plans.push(data); else venues.push(data);
+          if (isPlanDoc(data)) plans.push(data); else venues.push(toScoreScale100(data));
         });
         saveLocalCache();
         savePlansCache();
@@ -2882,6 +2905,7 @@ async function loadAllVenues() {
   try {
     const saved = JSON.parse(localStorage.getItem(CUSTOM_VENUES_KEY) || '[]');
     saved.forEach(function(s) {
+      toScoreScale100(s); // the cache may predate the 1–100 scale
       const existing = venues.find(function(v) { return v.name === s.name; });
       if (existing) { Object.assign(existing, s); } else { venues.push(s); }
     });
@@ -3000,6 +3024,7 @@ function openAddVenueModal(venueToEdit, prefill, fromPlan) {
     document.getElementById('av-name').value = editingVenue.name;
     document.getElementById('av-location').value = editingVenue.location;
     document.getElementById('av-type').value = editingVenue.type;
+    syncAddVenueHotelFields(); // so a hotel's "Big Trip" reason exists before it's selected
     document.getElementById('av-reason').value = editingVenue.reason;
     document.getElementById('av-food').value = editingVenue.food;
     document.getElementById('av-service').value = editingVenue.service;
@@ -3011,9 +3036,9 @@ function openAddVenueModal(venueToEdit, prefill, fromPlan) {
     document.getElementById('av-name').value = '';
     document.getElementById('av-location').value = '';
     document.getElementById('av-liked').value = '';
-    document.getElementById('av-food').value = 7;
-    document.getElementById('av-service').value = 7;
-    document.getElementById('av-experience').value = 7;
+    document.getElementById('av-food').value = 70;
+    document.getElementById('av-service').value = 70;
+    document.getElementById('av-experience').value = 70;
     if (prefill) {
       title.textContent = 'Rate ' + prefill.name;
       document.getElementById('av-name').value = prefill.name || '';
@@ -3022,19 +3047,35 @@ function openAddVenueModal(venueToEdit, prefill, fromPlan) {
       if (prefill.type && [...typeSel.options].some(o => o.value === prefill.type)) typeSel.value = prefill.type;
     }
   }
-  syncAddVenueScoreLabel();
+  syncAddVenueHotelFields();
 
   setAddVenueLoading(false);
   document.getElementById('addVenueOverlay').classList.add('open');
   setTimeout(function() { document.getElementById('av-name').focus(); }, 50);
 }
 
-// Hotels score Rooms in place of Food / Drinks
-function syncAddVenueScoreLabel() {
-  const type = document.getElementById('av-type').value;
-  document.getElementById('av-food-label').textContent = isHotelType(type) ? 'Rooms' : 'Food / Drinks';
+// Hotels score Rooms and Location in place of Food / Drinks and Experience,
+// and get the hotel-only reasons
+function syncAddVenueHotelFields() {
+  const hotel = isHotelType(document.getElementById('av-type').value);
+  document.getElementById('av-food-label').textContent = hotel ? 'Rooms' : 'Food / Drinks';
+  document.getElementById('av-experience-label').textContent = hotel ? 'Location' : 'Experience';
+
+  const reasonSel = document.getElementById('av-reason');
+  HOTEL_ONLY_REASONS.forEach(reason => {
+    const opt = [...reasonSel.options].find(o => o.value === reason);
+    if (hotel && !opt) {
+      // After Weekend Away, with the other travel reasons
+      const after = [...reasonSel.options].find(o => o.value === 'Weekend Away');
+      reasonSel.add(new Option(reason, reason), after ? after.index + 1 : null);
+    } else if (!hotel && opt) {
+      const wasSelected = opt.selected;
+      opt.remove();
+      if (wasSelected) reasonSel.value = 'Nice Regular';
+    }
+  });
 }
-document.getElementById('av-type').addEventListener('change', syncAddVenueScoreLabel);
+document.getElementById('av-type').addEventListener('change', syncAddVenueHotelFields);
 
 function closeAddVenueModal() {
   document.getElementById('addVenueOverlay').classList.remove('open');
@@ -3107,15 +3148,16 @@ document.getElementById('addVenueSubmit').addEventListener('click', async functi
   const location = document.getElementById('av-location').value.trim();
   const type = document.getElementById('av-type').value;
   const reason = document.getElementById('av-reason').value;
-  const food = Math.min(10, Math.max(1, parseFloat(document.getElementById('av-food').value) || 7));
-  const service = Math.min(10, Math.max(1, parseFloat(document.getElementById('av-service').value) || 7));
-  const experience = Math.min(10, Math.max(1, parseFloat(document.getElementById('av-experience').value) || 7));
+  const food = Math.min(100, Math.max(1, parseFloat(document.getElementById('av-food').value) || 70));
+  const service = Math.min(100, Math.max(1, parseFloat(document.getElementById('av-service').value) || 70));
+  const experience = Math.min(100, Math.max(1, parseFloat(document.getElementById('av-experience').value) || 70));
   const liked = document.getElementById('av-liked').value.trim();
 
   if (!name) { document.getElementById('av-name').focus(); return; }
   if (!location) { document.getElementById('av-location').focus(); return; }
 
-  const overall = Math.round(((food + service + experience) / 3) * 10) / 10;
+  // Whole numbers on the 1–100 scale (the same precision as one decimal place on 1–10)
+  const overall = Math.round((food + service + experience) / 3);
 
   setAddVenueLoading(true);
 
@@ -3132,6 +3174,7 @@ document.getElementById('addVenueSubmit').addEventListener('click', async functi
     editingVenue.service = service;
     editingVenue.experience = experience;
     editingVenue.overall = overall;
+    editingVenue.scoreScale = 100;
     editingVenue.liked = liked;
     // preserve source — editing a csv venue keeps it as csv, user venue stays user
 
@@ -3157,7 +3200,7 @@ document.getElementById('addVenueSubmit').addEventListener('click', async functi
 
   } else {
     // ── ADD new venue ──
-    const newVenue = { name, type, location, reason, food, service, experience, overall, liked, source: 'user' };
+    const newVenue = { name, type, location, reason, food, service, experience, overall, scoreScale: 100, liked, source: 'user' };
     newVenue.coords = await geocodeVenue(newVenue);
     if (placesReady) await getVenuePhotos(newVenue);
 
@@ -3316,8 +3359,9 @@ document.getElementById('planSubmit').addEventListener('click', async () => {
     if (!recs.length) { showError('No recommendations found — try a different description.'); return; }
 
     const cards = recs.map(rec => {
-      const v = rec.venue || {};
-      const overall = v.overall !== undefined ? `${fmtScore(v.overall)}/10` : '';
+      // Converts scores if the deployed function still returns the old 1–10 values
+      const v = toScoreScale100(rec.venue || {});
+      const overall = v.overall !== undefined ? `${fmtScore(v.overall)}/100` : '';
       const hotel = isHotel(v);
       const style = hotel ? v.hotelStyle : v.cuisineStyle;
       const badges = [

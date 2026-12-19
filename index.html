@@ -1724,11 +1724,33 @@ const FIREBASE_CONFIG = {
 // ── GOOGLE PLACES PHOTO SYSTEM (New API) ──
 let placesReady = false;
 
+// Google photo links, cached per "name|location" as { urls, at }. Only links
+// from the current Places API (New) are trusted, and only for PHOTO_CACHE_DAYS:
+// Google's photo links expire, and links saved by the old Places service (used
+// until March 2026) now come back as Google's error picture, which loads like
+// a real photo, so nothing on the page can tell it failed. Anything else is
+// dropped and fetched again.
+const PHOTO_CACHE_DAYS = 30;
+const PHOTO_URL_PREFIX = 'https://places.googleapis.com/v1/';
+function isUsablePhotoEntry(e) {
+  return !!e && Array.isArray(e.urls) && e.urls.length > 0
+    && Date.now() - e.at < PHOTO_CACHE_DAYS * 24 * 60 * 60 * 1000
+    && e.urls.every(u => typeof u === 'string' && u.startsWith(PHOTO_URL_PREFIX));
+}
 const photoCache = (() => {
-  try { return JSON.parse(localStorage.getItem('venuePhotoCache') || '{}'); } catch(e) { return {}; }
+  let raw = {};
+  try { raw = JSON.parse(localStorage.getItem('venuePhotoCache') || '{}') || {}; } catch(e) {}
+  const kept = {};
+  Object.keys(raw).forEach(k => { if (isUsablePhotoEntry(raw[k])) kept[k] = raw[k]; });
+  return kept;
 })();
 function savePhotoCache() {
   try { localStorage.setItem('venuePhotoCache', JSON.stringify(photoCache)); } catch(e) {}
+}
+savePhotoCache(); // clear out stale and old-format links
+function cachedPhotos(cacheKey) {
+  const e = photoCache[cacheKey];
+  return isUsablePhotoEntry(e) ? e.urls : null;
 }
 
 function initPlacesService() {
@@ -1760,12 +1782,13 @@ async function searchPlacePhotos(venueName, location) {
 
 async function getVenuePhotos(venue) {
   const cacheKey = venue.name + '|' + venue.location;
-  if (photoCache[cacheKey]) return photoCache[cacheKey];
+  const cached = cachedPhotos(cacheKey);
+  if (cached) return cached;
   if (!placesReady) return null;
 
   const urls = await searchPlacePhotos(venue.name, venue.location);
   if (urls && urls.length > 0) {
-    photoCache[cacheKey] = urls;
+    photoCache[cacheKey] = { urls, at: Date.now() };
     savePhotoCache();
   }
   return urls;
@@ -1775,7 +1798,7 @@ async function prefetchAllPhotos() {
   if (!placesReady) return;
   const statusEl = document.getElementById('geocodeStatus');
   const textEl = document.getElementById('geocodeText');
-  const uncached = venues.filter(v => !photoCache[v.name + '|' + v.location]);
+  const uncached = venues.filter(v => !cachedPhotos(v.name + '|' + v.location));
   if (uncached.length === 0) return;
 
   statusEl.classList.add('active');
@@ -2726,7 +2749,7 @@ async function loadDrawerPhotos(v) {
   if (!container) return;
 
   const cacheKey = v.name + '|' + v.location;
-  let photos = photoCache[cacheKey] || null;
+  let photos = cachedPhotos(cacheKey);
 
   // Try fetching from Google Places if not cached
   if (!photos && placesReady) {
@@ -2763,6 +2786,19 @@ async function loadDrawerPhotos(v) {
 
   container.className = 'drawer-photos has-hero';
   container.innerHTML = html;
+
+  // A photo that fails (e.g. an expired link) stays a gray box; forget this
+  // venue's cached links so the next open fetches fresh ones
+  if (!isPicsum) {
+    const shown = photos;
+    container.querySelectorAll('img').forEach(img => img.addEventListener('error', () => {
+      const e = photoCache[cacheKey];
+      if (e && e.urls === shown) {
+        delete photoCache[cacheKey];
+        savePhotoCache();
+      }
+    }, { once: true }));
+  }
 }
 
 function scoreBarHTML(label, val) {

@@ -358,38 +358,39 @@ input[type="range"]::-moz-range-thumb {
 #map { width: 100%; height: 100%; }
 .map-container.hidden { display: none; }
 
-/* Map legend — only shown once there are hotels on the map */
+/* Map legend: the categories on the map (colour + icon), and while upcoming / wish
+   list places are shown, what filled, ringed and dashed markers mean */
 .map-legend {
   position: absolute;
   top: 12px;
   left: 12px;
   z-index: 5;
   display: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 5px 12px;
+  max-width: calc(100% - 24px);
   padding: 6px 12px;
   background: rgba(255,255,255,0.94);
   border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   font-size: 11.5px;
   font-weight: 500;
   color: var(--text-secondary);
 }
 .map-legend.show { display: flex; }
-.map-legend-item { display: flex; align-items: center; gap: 6px; }
+.map-legend-item { display: flex; align-items: center; gap: 5px; }
+.map-legend-icon { width: 17px; height: 17px; display: block; }
+.map-legend-sep { width: 1px; height: 14px; background: var(--border); }
 .map-legend-swatch {
-  width: 11px; height: 11px;
-  border: 1.5px solid var(--text-tertiary);
-  background: var(--border-light);
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--text-tertiary);
+  background: #fff;
 }
-.map-legend-swatch.circle { border-radius: 50%; }
-.map-legend-swatch.square { border-radius: 3px; }
-.map-legend-item[hidden] { display: none; }
-/* Upcoming / wish list markers: a white centre with a bold ring (colours match PLAN_MARKER_COLORS) */
-.map-legend-swatch.ring { border-radius: 50%; border-width: 2.5px; background: #fff; }
-.map-legend-swatch.ring.upcoming { border-color: #C45D3E; }
-.map-legend-swatch.ring.wishlist { border-color: #7C5CBF; }
+.map-legend-swatch.visited { background: var(--text-tertiary); border-color: #fff; box-shadow: 0 0 0 1px var(--text-tertiary); }
+.map-legend-swatch.wishlist { border-style: dashed; }
 
 /* Map loading overlay */
 .map-loading {
@@ -599,6 +600,7 @@ input[type="range"]::-moz-range-thumb {
   transition: border-color var(--transition), box-shadow var(--transition);
 }
 .plan-card:hover { border-color: var(--accent); }
+.plan-card[style*="--cat"] { box-shadow: inset 3px 0 0 var(--cat); }
 .plan-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .plan-extra { font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
 .plan-extra .plan-accolade { font-weight: 600; color: #C45D3E; }
@@ -679,6 +681,24 @@ input[type="range"]::-moz-range-thumb {
 .badge-reason { background: #E0F2FE; color: #0369A1; }
 .badge-location { background: var(--border-light); color: var(--text-secondary); font-weight: 500; text-transform: none; }
 .badge-type.badge-hotel { background: #DDF3EF; color: #0F766E; }
+/* Restaurant / bar / hotel colours: keep in step with CATEGORY_STYLES */
+.badge-type.badge-cat-restaurants { background: #FDF0EC; color: #C45D3E; }
+.badge-type.badge-cat-bars { background: #EDE9FE; color: #6D28D9; }
+.badge-type.badge-cat-hotels { background: #DDF3EF; color: #0F766E; }
+.badge .cat-icon { flex-shrink: 0; }
+.badge-type[class*="badge-cat-"] { display: inline-flex; align-items: center; gap: 4px; }
+.cat-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 21px; height: 21px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: -4px;
+}
+.cat-chip.cat-restaurants { background: #FDF0EC; color: #C45D3E; }
+.cat-chip.cat-bars { background: #EDE9FE; color: #6D28D9; }
+.cat-chip.cat-hotels { background: #DDF3EF; color: #0F766E; }
 .overall-silver { background: var(--silver-bg); color: var(--silver); }
 .overall-green { background: var(--green-bg); color: var(--green); }
 .overall-amber { background: var(--amber-bg); color: var(--amber); }
@@ -1027,6 +1047,7 @@ input[type="range"]::-moz-range-thumb {
   font-weight: 600;
 }
 .info-window .popup-loc { font-size: 11px; color: var(--text-tertiary); }
+.info-window .popup-cat { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; }
 .info-window .popup-score { font-size: 12px; font-weight: 700; margin-top: 2px; }
 
 /* Section label inside drawer */
@@ -1680,12 +1701,7 @@ input[type="range"]::-moz-range-thumb {
     <div class="ai-results-panel" id="aiResultsPanel"></div>
     <div class="map-container" id="mapContainer">
       <div id="map"></div>
-      <div class="map-legend" id="mapLegend" aria-hidden="true">
-        <span class="map-legend-item" id="legendVenues"><span class="map-legend-swatch circle"></span>Restaurants &amp; bars</span>
-        <span class="map-legend-item" id="legendHotels"><span class="map-legend-swatch square"></span>Hotels</span>
-        <span class="map-legend-item" id="legendUpcoming" hidden><span class="map-legend-swatch ring upcoming"></span>Upcoming</span>
-        <span class="map-legend-item" id="legendWishlist" hidden><span class="map-legend-swatch ring wishlist"></span>Wish list</span>
-      </div>
+      <div class="map-legend" id="mapLegend" aria-hidden="true"></div>
       <div class="map-loading" id="mapLoading">
         <div class="map-loading-icon"></div>
         <div class="map-loading-title">Loading venues…</div>
@@ -2017,7 +2033,41 @@ function isHotelType(t) { return /hotel/i.test(t || ''); }
 function isHotel(v) { return !!v && isHotelType(v.type); }
 function firstScoreLabel(v) { return isHotel(v) ? 'Rooms' : 'Food / Drinks'; }
 function thirdScoreLabel(v) { return isHotel(v) ? 'Location' : 'Experience'; }
-function typeBadgeClass(v) { return isHotel(v) ? 'badge badge-type badge-hotel' : 'badge badge-type'; }
+function typeBadgeClass(v) { return 'badge badge-type badge-cat-' + venueCategory(v); }
+
+// ── VENUE CATEGORIES: a colour and an icon each ──
+// Restaurants, bars (cocktail and wine) and hotels, as in venueCategory(). Used for map
+// markers and their legend, the drawer's type badge and the upcoming / wish list cards.
+// Colours match .badge-cat-* and .cat-chip.cat-*. Icons: Lucide (ISC licence)
+// utensils, martini and bed, drawn on a 24px grid.
+const CATEGORY_STYLES = {
+  restaurants: { label: 'Restaurants', single: 'Restaurant', color: '#C45D3E',
+    icon: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>' },
+  bars: { label: 'Bars', single: 'Bar', color: '#6D28D9',
+    icon: '<path d="M8 22h8"/><path d="M12 11v11"/><path d="m19 3-7 8-7-8Z"/>' },
+  hotels: { label: 'Hotels', single: 'Hotel', color: '#0F766E',
+    icon: '<path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/>' },
+};
+function catIconSVG(cat, size) {
+  return `<svg class="cat-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CATEGORY_STYLES[cat].icon}</svg>`;
+}
+
+// Map marker pictures, one per category and status: visited places are filled with the
+// category colour, upcoming ones ringed in it, wish list ones ringed with a dashed line
+const markerIconCache = {};
+function markerIconURL(cat, status) {
+  const key = cat + '|' + status;
+  if (markerIconCache[key]) return markerIconCache[key];
+  const c = CATEGORY_STYLES[cat].color;
+  const visited = status === 'visited';
+  const shadow = `<circle cx="16" cy="17.2" r="12.5" fill="#000" fill-opacity="${visited ? 0.2 : 0.14}"/>`;
+  const disc = visited
+    ? `<circle cx="16" cy="16" r="12.5" fill="${c}" stroke="#fff" stroke-width="2"/>`
+    : `<circle cx="16" cy="16" r="12" fill="#fff" stroke="${c}" stroke-width="2.6"${status === 'wishlist' ? ' stroke-dasharray="4.3 2.9"' : ''}/>`;
+  const glyph = `<g transform="translate(9.5 9.5) scale(0.54)" fill="none" stroke="${visited ? '#fff' : c}" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">${CATEGORY_STYLES[cat].icon}</g>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">${shadow}${disc}${glyph}</svg>`;
+  return (markerIconCache[key] = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg));
+}
 
 // Reasons offered in the Add / Edit form only when the type is Hotel
 const HOTEL_ONLY_REASONS = ['Big Trip'];
@@ -2453,12 +2503,6 @@ function fmtScore(v) {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 }
 
-// Ring colours for upcoming / wish list markers (match .map-legend-swatch.ring)
-const PLAN_MARKER_COLORS = { upcoming: '#C45D3E', wishlist: '#7C5CBF' };
-
-// 18px rounded square centred on the venue (SVG path, used at scale 1)
-const HOTEL_MARKER_PATH = 'M -6 -9 H 6 Q 9 -9 9 -6 V 6 Q 9 9 6 9 H -6 Q -9 9 -9 6 V -6 Q -9 -9 -6 -9 Z';
-
 function updateMarkers(filtered, skipFitBounds) {
   if (!map) return;
 
@@ -2480,36 +2524,35 @@ function updateMarkers(filtered, skipFitBounds) {
   filtered.forEach(function(v) {
     if (!v.coords) return;
     var pos = { lat: v.coords[0], lng: v.coords[1] };
-    var hotel = isHotel(v);
-    // Upcoming / wish list places: no score yet, so a white centre and a bold ring in the list's colour
+    // Colour and icon say restaurant, bar or hotel; filled = visited,
+    // ringed = upcoming, dashed ring = wish list (see markerIconURL)
+    var cat = venueCategory(v);
+    var catColor = CATEGORY_STYLES[cat].color;
     var plan = isPlanDoc(v);
-    var color = plan ? PLAN_MARKER_COLORS[v.status] : scoreColorHex(v.overall);
     var marker = new google.maps.Marker({
       position: pos,
       icon: {
-        // Hotels get a rounded square so they stand out from restaurant circles
-        path: hotel ? HOTEL_MARKER_PATH : google.maps.SymbolPath.CIRCLE,
-        scale: hotel ? 1 : 10,
-        fillColor: plan ? '#FFFFFF' : color,
-        fillOpacity: plan ? 0.9 : 0.25,
-        strokeColor: color,
-        strokeOpacity: plan ? 0.95 : 0.4,
-        strokeWeight: plan ? 3 : 1.5,
+        url: markerIconURL(cat, plan ? v.status : 'visited'),
+        scaledSize: new google.maps.Size(28, 28),
+        anchor: new google.maps.Point(14, 14),
       },
       title: v.name
     });
 
-    var detail;
+    var detail, detailColor;
     if (plan) {
       var when = planWhen(v);
       detail = (v.status === 'upcoming' ? 'Upcoming' : 'Wish list') + (when ? ' · ' + when.text : '');
+      detailColor = catColor;
     } else {
       detail = fmtScore(v.overall);
+      detailColor = scoreColorHex(v.overall);
     }
     var infoContent = '<div class="info-window">' +
       '<div class="popup-name">' + esc(v.name) + '</div>' +
-      '<div class="popup-loc">' + (hotel ? 'Hotel · ' : '') + esc(v.location) + '</div>' +
-      '<div class="popup-score" style="color:' + color + '">' + esc(detail) + '</div>' +
+      '<div class="popup-loc"><span class="popup-cat" style="color:' + catColor + '">' + catIconSVG(cat, 11) +
+        esc(shortType(v.type || '')) + '</span> · ' + esc(v.location) + '</div>' +
+      '<div class="popup-score" style="color:' + detailColor + '">' + esc(detail) + '</div>' +
       '</div>';
 
     var infoWindow = new google.maps.InfoWindow({ content: infoContent });
@@ -2536,15 +2579,16 @@ function updateMarkers(filtered, skipFitBounds) {
         icon: {
           path: google.maps.SymbolPath.CIRCLE,
           scale: scale,
-          fillColor: '#C45D3E',
-          fillOpacity: 0.25,
-          strokeColor: '#C45D3E',
-          strokeOpacity: 0.4,
+          // Neutral: the category colours belong to single venues
+          fillColor: '#57504A',
+          fillOpacity: 0.18,
+          strokeColor: '#57504A',
+          strokeOpacity: 0.45,
           strokeWeight: 1.5,
         },
         label: {
           text: String(count),
-          color: '#7A2E1E',
+          color: '#2F2A26',
           fontSize: '12px',
           fontWeight: '700',
           fontFamily: 'DM Sans, sans-serif'
@@ -2732,10 +2776,16 @@ function relativeDay(n) {
 
 function plansHTML() {
   const list = getFilteredPlans();
+  // Soonest first: by date, then time, so the earlier of two sessions on the same day
+  // leads. No date (TBC) goes last; on a day, a booking with a time before one without.
   const upcoming = list.filter(p => p.status === 'upcoming').sort((a, b) => {
     const da = parseLocalDate(a.visitDate), dbb = parseLocalDate(b.visitDate);
-    if (da && dbb) return da - dbb;
-    return da ? -1 : dbb ? 1 : a.name.localeCompare(b.name);
+    if (!!da !== !!dbb) return da ? -1 : 1;
+    if (da && da - dbb) return da - dbb;
+    const ta = planTime(a), tb = planTime(b);
+    if (!!ta !== !!tb) return ta ? -1 : 1;
+    if (ta !== tb) return ta < tb ? -1 : 1; // "HH:MM" sorts as text
+    return a.name.localeCompare(b.name);
   });
   const wish = list.filter(p => p.status === 'wishlist').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   listPlans = upcoming.concat(wish);
@@ -2764,10 +2814,15 @@ function plansHTML() {
     + section('wishlist', 'Wish List', 'Places you want to try', wish, upcoming.length);
 }
 
-// When a planned visit is expected: { date, n (days from today), past, text } or null
+// A booking's time as "HH:MM", or '' if it has none
+function planTime(p) { return /^\d{2}:\d{2}$/.test(p.visitTime || '') ? p.visitTime : ''; }
+
+// When a booking is for: { date, n (days from today), past, text }, or null. Only
+// upcoming places have one: a wish list place isn't booked yet.
 function planWhen(p) {
+  if (p.status !== 'upcoming') return null;
   const date = parseLocalDate(p.visitDate);
-  const time = /^\d{2}:\d{2}$/.test(p.visitTime || '') ? p.visitTime : '';
+  const time = planTime(p);
   if (!date && !time) return null;
   if (!date) return { date: null, n: null, past: false, text: `${time} · date TBC` };
   const n = daysFromToday(date);
@@ -2790,18 +2845,19 @@ function planCardHTML(p, idx) {
   const when = planWhen(p);
   const date = when && when.date;
   const past = !!(when && when.past);
-  // Upcoming always shows a date (or TBC); a wish list place only once it has one
-  const dateBlock = date
+  // Upcoming shows the date (or TBC); the wish list has no date
+  const dateBlock = !isUpcoming ? '' : date
     ? `<div class="plan-date${past ? ' past' : ''}"><div class="plan-date-day">${date.getDate()}</div><div class="plan-date-mon">${date.toLocaleDateString('en-GB', { month: 'short' })}</div></div>`
-    : isUpcoming ? `<div class="plan-date none"><div class="plan-date-day">?</div><div class="plan-date-mon">TBC</div></div>` : '';
+    : `<div class="plan-date none"><div class="plan-date-day">?</div><div class="plan-date-mon">TBC</div></div>`;
   const meta = [shortType(p.type || ''), p.location].filter(Boolean).map(esc).join(' · ');
   const style = isHotelType(p.type) ? p.hotelStyle : p.cuisineStyle;
   const accolades = planAccolades(p).map(a => `<span class="plan-accolade">${esc(a)}</span>`);
   const extra = accolades.concat([style, p.priceRange].filter(Boolean).map(esc)).join(' · ');
-  return `<div class="plan-card" data-card="${idx}" tabindex="0" aria-label="${esc(p.name)} — open details">
+  const cat = venueCategory(p);
+  return `<div class="plan-card" data-card="${idx}" tabindex="0" aria-label="${esc(p.name)} — open details" style="--cat:${CATEGORY_STYLES[cat].color}">
     ${dateBlock}
     <div class="plan-body">
-      <div class="plan-name">${esc(p.name)}</div>
+      <div class="plan-name"><span class="cat-chip cat-${cat}" title="${CATEGORY_STYLES[cat].single}">${catIconSVG(cat, 12)}</span>${esc(p.name)}</div>
       <div class="plan-meta">${meta}</div>
       ${extra ? `<div class="plan-extra">${extra}</div>` : ''}
       ${when ? `<div class="plan-when${past ? ' past' : ''}">${when.text}</div>` : ''}
@@ -2902,16 +2958,24 @@ function applyFilters(skipFitBounds) {
   updateMapLegend(filtered, shownPlans);
 }
 
-// The shape key shows once there are hotels; the upcoming / wish list keys while those are on the map
+// Key to the markers on the map: the categories shown, and while upcoming / wish list
+// places are there, what filled, ringed and dashed mean
 function updateMapLegend(filtered, shownPlans) {
-  const shapes = venues.some(isHotel);
-  const upcoming = shownPlans.some(p => p.status === 'upcoming' && hasPin(p));
-  const wish = shownPlans.some(p => p.status === 'wishlist' && hasPin(p));
-  document.getElementById('legendVenues').hidden = !shapes;
-  document.getElementById('legendHotels').hidden = !shapes;
-  document.getElementById('legendUpcoming').hidden = !upcoming;
-  document.getElementById('legendWishlist').hidden = !wish;
-  document.getElementById('mapLegend').classList.toggle('show', shapes || upcoming || wish);
+  const onMap = filtered.concat(shownPlans).filter(hasPin);
+  const cats = Object.keys(CATEGORY_STYLES).filter(c => onMap.some(v => venueCategory(v) === c));
+  const statuses = [
+    { key: 'visited', label: 'Visited', on: onMap.some(v => !isPlanDoc(v)) },
+    { key: 'upcoming', label: 'Upcoming', on: onMap.some(v => v.status === 'upcoming') },
+    { key: 'wishlist', label: 'Wish list', on: onMap.some(v => v.status === 'wishlist') },
+  ];
+  const plansShown = statuses[1].on || statuses[2].on;
+  const item = (inner, label) => `<span class="map-legend-item">${inner}${label}</span>`;
+  const legend = document.getElementById('mapLegend');
+  legend.innerHTML = cats.map(c => item(`<img class="map-legend-icon" src="${markerIconURL(c, 'visited')}" alt="">`, CATEGORY_STYLES[c].label)).join('')
+    + (plansShown
+      ? '<span class="map-legend-sep"></span>' + statuses.filter(s => s.on).map(s => item(`<span class="map-legend-swatch ${s.key}"></span>`, s.label)).join('')
+      : '');
+  legend.classList.toggle('show', cats.length > 0);
 }
 
 // ── DRAWER ──
@@ -2992,19 +3056,19 @@ function openDrawer(v) {
     ? `<div class="enriching-notice"><div class="enriching-spinner"></div>Enriching venue data — check back shortly</div>`
     : '';
 
+  // Bookings show when they're for; the wish list isn't booked yet
   let whenHTML = '';
-  if (plan) {
+  if (plan && v.status === 'upcoming') {
     const when = planWhen(v);
-    const label = v.status === 'upcoming' ? 'Booked for' : 'Hoping to go';
     whenHTML = when
-      ? `<div class="drawer-when${when.past ? ' past' : ''}">📅 ${label} ${esc(when.text)}</div>`
-      : `<div class="drawer-when none">📅 ${v.status === 'upcoming' ? 'Date and time to be confirmed' : 'No date planned yet'}</div>`;
+      ? `<div class="drawer-when${when.past ? ' past' : ''}">📅 Booked for ${esc(when.text)}</div>`
+      : `<div class="drawer-when none">📅 Date and time to be confirmed</div>`;
   }
   const notBeen = `<span class="section-note">— once you've been</span>`;
 
   body.innerHTML = `
     <div class="drawer-badges">
-      <span class="${typeBadgeClass(v)}">${shortType(v.type)}</span>
+      <span class="${typeBadgeClass(v)}">${catIconSVG(venueCategory(v), 11)}${shortType(v.type)}</span>
       ${plan ? `<span class="badge badge-plan${v.status === 'wishlist' ? ' wish' : ''}">${v.status === 'upcoming' ? 'Upcoming' : 'Wish list'}</span>` : ''}
       ${v.reason ? `<span class="badge badge-reason">${esc(v.reason)}</span>` : ''}
       ${v.source === 'user' ? '<span class="badge badge-custom">Added by you</span>' : ''}
@@ -3823,13 +3887,14 @@ function openAddVenueModal(item, opts) {
 function addVenueStatus() { return document.getElementById('av-status').value; }
 
 // Upcoming / wish list: not been yet, so the scores and "What I liked" are greyed
-// out and the expected date, time and notes are asked for instead
+// out and notes are asked for instead, plus the date and time for a booking
 function syncAddVenueStatus() {
   const status = addVenueStatus();
   const planned = status !== 'visited';
   ['av-scores', 'av-liked-group'].forEach(id => document.getElementById(id).classList.toggle('is-off', planned));
   ['av-food', 'av-service', 'av-experience', 'av-liked'].forEach(id => { document.getElementById(id).disabled = planned; });
-  document.getElementById('av-when').hidden = !planned;
+  // Date and time only for a booking: the wish list isn't booked yet
+  document.getElementById('av-when').hidden = status !== 'upcoming';
   document.getElementById('av-notes-group').hidden = !planned;
 
   const listName = status === 'upcoming' ? 'Upcoming' : 'Wish List';
@@ -4050,8 +4115,9 @@ document.getElementById('addVenueSubmit').addEventListener('click', async functi
 async function savePlanFromForm(fields) {
   setAddVenueLoading(true);
   Object.assign(fields, {
-    visitDate: document.getElementById('av-date').value || null,
-    visitTime: document.getElementById('av-time').value || null,
+    // A wish list place isn't booked: moving a booking there clears its date and time
+    visitDate: fields.status === 'upcoming' ? (document.getElementById('av-date').value || null) : null,
+    visitTime: fields.status === 'upcoming' ? (document.getElementById('av-time').value || null) : null,
     notes: document.getElementById('av-notes').value.trim(),
   });
   let plan = editingPlan;

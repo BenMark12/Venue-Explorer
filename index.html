@@ -172,31 +172,77 @@ body {
   color: var(--text-tertiary);
 }
 
-/* Multi-select pills */
-.pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
-.pill-btn {
-  padding: 5px 12px;
+/* Multi-select dropdowns (Status, Type, Reason filters) */
+.ms { position: relative; }
+.ms-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  font-size: 12px;
-  font-family: var(--font-body);
-  font-weight: 500;
+  border-radius: var(--radius-md);
   background: var(--bg);
-  color: var(--text-secondary);
+  font-size: 13px;
+  font-family: var(--font-body);
+  color: var(--text-primary);
+  text-align: left;
   cursor: pointer;
-  transition: all var(--transition);
-  white-space: nowrap;
+  transition: border-color var(--transition), background var(--transition);
 }
-.pill-btn:hover { border-color: var(--accent); color: var(--accent); }
-.pill-btn.active {
-  background: var(--accent);
-  color: #fff;
-  border-color: var(--accent);
+.ms-btn:hover, .ms.open .ms-btn { border-color: var(--accent); }
+.ms-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ms-btn.has-value { border-color: var(--accent); background: var(--accent-light); color: var(--accent); font-weight: 600; }
+.ms-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-chevron { flex-shrink: 0; color: var(--text-tertiary); transition: transform var(--transition); }
+.ms-btn.has-value .ms-chevron { color: var(--accent); }
+.ms.open .ms-chevron { transform: rotate(180deg); }
+.ms-panel {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 290px;
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
 }
-.pill-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.ms.open .ms-panel { display: block; }
+.ms-opt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
 }
+.ms-opt:hover { background: var(--border-light); }
+.ms-opt input { margin: 0; width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+.ms-opt-label { flex: 1; min-width: 0; }
+.ms-count { font-size: 11px; color: var(--text-tertiary); }
+.ms-clear {
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 8px 4px;
+  border: none;
+  border-top: 1px solid var(--border-light);
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-body);
+  color: var(--accent);
+  text-align: left;
+  cursor: pointer;
+}
+.ms-clear:disabled { color: var(--text-tertiary); font-weight: 500; cursor: default; }
 
 /* Sliders */
 .slider-group { display: flex; flex-direction: column; gap: 12px; }
@@ -339,6 +385,11 @@ input[type="range"]::-moz-range-thumb {
 }
 .map-legend-swatch.circle { border-radius: 50%; }
 .map-legend-swatch.square { border-radius: 3px; }
+.map-legend-item[hidden] { display: none; }
+/* Upcoming / wish list markers: a white centre with a bold ring (colours match PLAN_MARKER_COLORS) */
+.map-legend-swatch.ring { border-radius: 50%; border-width: 2.5px; background: #fff; }
+.map-legend-swatch.ring.upcoming { border-color: #C45D3E; }
+.map-legend-swatch.ring.wishlist { border-color: #7C5CBF; }
 
 /* Map loading overlay */
 .map-loading {
@@ -1570,16 +1621,20 @@ input[type="range"]::-moz-range-thumb {
       </button>
     </div>
 
-    <!-- Type -->
+    <!-- Status, Type, Reason: multi-select dropdowns -->
     <div class="filter-section">
-      <div class="filter-label">Type</div>
-      <div class="pill-group" id="typeFilters"></div>
+      <div class="filter-label" id="statusFilterLabel">Status</div>
+      <div class="ms" id="statusFilters"></div>
     </div>
 
-    <!-- Reason -->
     <div class="filter-section">
-      <div class="filter-label">Reason</div>
-      <div class="pill-group" id="reasonFilters"></div>
+      <div class="filter-label" id="typeFilterLabel">Type</div>
+      <div class="ms" id="typeFilters"></div>
+    </div>
+
+    <div class="filter-section">
+      <div class="filter-label" id="reasonFilterLabel">Reason</div>
+      <div class="ms" id="reasonFilters"></div>
     </div>
 
     <!-- Score sliders -->
@@ -1626,8 +1681,10 @@ input[type="range"]::-moz-range-thumb {
     <div class="map-container" id="mapContainer">
       <div id="map"></div>
       <div class="map-legend" id="mapLegend" aria-hidden="true">
-        <span class="map-legend-item"><span class="map-legend-swatch circle"></span>Restaurants &amp; bars</span>
-        <span class="map-legend-item"><span class="map-legend-swatch square"></span>Hotels</span>
+        <span class="map-legend-item" id="legendVenues"><span class="map-legend-swatch circle"></span>Restaurants &amp; bars</span>
+        <span class="map-legend-item" id="legendHotels"><span class="map-legend-swatch square"></span>Hotels</span>
+        <span class="map-legend-item" id="legendUpcoming" hidden><span class="map-legend-swatch ring upcoming"></span>Upcoming</span>
+        <span class="map-legend-item" id="legendWishlist" hidden><span class="map-legend-swatch ring wishlist"></span>Wish list</span>
       </div>
       <div class="map-loading" id="mapLoading">
         <div class="map-loading-icon"></div>
@@ -1936,6 +1993,9 @@ function parseCSV(csv) {
 }
 
 const venues = []; // populated from Firestore on boot; CSV_RAW used as seed fallback only
+// Upcoming and wish list places (see UPCOMING & WISH LIST below)
+const plans = [];
+const PLANS_KEY = 'venuePlans';
 
 // ── SHORT TYPE LABELS ──
 function shortType(t) {
@@ -2101,15 +2161,17 @@ async function geocodeVenue(venue) {
   return unk;
 }
 
-// Venues with a pin the user confirmed keep it: no automatic geocoding for them
+// Venues with a pin the user confirmed keep it: no automatic geocoding for them.
+// Upcoming / wish list places are on the map too.
 async function geocodeAll() {
   var statusEl = document.getElementById('geocodeStatus');
   var textEl = document.getElementById('geocodeText');
-  var needsGeocode = venues.filter(function(v) {
+  var all = venues.concat(plans);
+  var needsGeocode = all.filter(function(v) {
     return !isPinConfirmed(v) && !geocodeCache[v.name + ', ' + v.location];
   });
   if (needsGeocode.length === 0) {
-    venues.forEach(function(v) {
+    all.forEach(function(v) {
       if (!isPinConfirmed(v)) v.coords = geocodeCache[v.name + ', ' + v.location];
     });
     return;
@@ -2117,8 +2179,8 @@ async function geocodeAll() {
   statusEl.classList.add('active');
   var mapMsg = document.getElementById('mapLoadingMsg');
   var done = 0;
-  for (var i = 0; i < venues.length; i++) {
-    var v = venues[i];
+  for (var i = 0; i < all.length; i++) {
+    var v = all[i];
     var key = v.name + ', ' + v.location;
     if (isPinConfirmed(v)) continue;
     if (geocodeCache[key]) {
@@ -2137,6 +2199,7 @@ async function geocodeAll() {
 
 // ── STATE ──
 const state = {
+  activeStatuses: new Set(), // visited | upcoming | wishlist
   activeTypes: new Set(),
   activeReasons: new Set(),
   search: '',
@@ -2151,29 +2214,123 @@ const state = {
 };
 
 // ── INIT FILTERS ──
-function getTypes() { return [...new Set(venues.map(v => shortType(v.type)))]; }
-function getReasons() { return [...new Set(venues.map(v => v.reason))]; }
+// Status, Type and Reason are multi-select dropdowns. Each keeps a Set in `state`;
+// an empty Set shows everything. Type and Reason also cover upcoming / wish list places.
+const STATUS_OPTIONS = [
+  { value: 'visited', label: 'Visited' },
+  { value: 'upcoming', label: 'Upcoming' },
+  { value: 'wishlist', label: 'Wish list' },
+];
+function statusShown(status) { return state.activeStatuses.size === 0 || state.activeStatuses.has(status); }
 
-function renderPills(container, items, stateSet, onChange) {
-  container.innerHTML = '';
-  items.forEach(item => {
-    const btn = document.createElement('button');
-    btn.className = 'pill-btn' + (stateSet.has(item) ? ' active' : '');
-    btn.textContent = item;
-    btn.setAttribute('role', 'checkbox');
-    btn.setAttribute('aria-checked', stateSet.has(item));
-    btn.addEventListener('click', () => {
-      if (stateSet.has(item)) stateSet.delete(item); else stateSet.add(item);
-      btn.classList.toggle('active');
-      btn.setAttribute('aria-checked', stateSet.has(item));
-      onChange();
-    });
-    container.appendChild(btn);
+// [{ value, label, count }] for each distinct value of key(item), alphabetical
+function countedOptions(items, key) {
+  const counts = new Map();
+  items.forEach(v => {
+    const k = key(v);
+    if (k) counts.set(k, (counts.get(k) || 0) + 1);
   });
+  return [...counts.keys()].sort((a, b) => a.localeCompare(b)).map(k => ({ value: k, label: k, count: counts.get(k) }));
+}
+function getTypes() { return countedOptions(venues.concat(plans), v => shortType(v.type || '')); }
+function getReasons() { return countedOptions(venues.concat(plans), v => v.reason); }
+function getStatuses() {
+  return STATUS_OPTIONS.map(s => ({ ...s, count: s.value === 'visited' ? venues.length : plans.filter(p => p.status === s.value).length }));
 }
 
-renderPills(document.getElementById('typeFilters'), getTypes(), state.activeTypes, applyFilters);
-renderPills(document.getElementById('reasonFilters'), getReasons(), state.activeReasons, applyFilters);
+const FILTER_MENUS = {
+  status: { el: 'statusFilters', labelId: 'statusFilterLabel', set: () => state.activeStatuses, items: getStatuses, all: 'All: visited, upcoming & wish list' },
+  type: { el: 'typeFilters', labelId: 'typeFilterLabel', set: () => state.activeTypes, items: getTypes, all: 'All types' },
+  reason: { el: 'reasonFilters', labelId: 'reasonFilterLabel', set: () => state.activeReasons, items: getReasons, all: 'All reasons' },
+};
+
+function filterMenuLabel(menu, items) {
+  const picked = items.filter(i => menu.set().has(i.value));
+  if (picked.length === 0) return menu.all;
+  if (picked.length === 1) return picked[0].label;
+  return picked[0].label + ' +' + (picked.length - 1);
+}
+
+// Draw one dropdown from scratch (on load, reset, or when venues change)
+function renderFilterMenu(key) {
+  const menu = FILTER_MENUS[key];
+  const box = document.getElementById(menu.el);
+  const items = menu.items();
+  const set = menu.set();
+  // A choice whose last venue has gone would hide everything: drop it
+  [...set].forEach(v => { if (!items.some(i => i.value === v)) set.delete(v); });
+  const open = box.classList.contains('open');
+  box.dataset.menu = key;
+  box.innerHTML = `
+    <button type="button" class="ms-btn${set.size ? ' has-value' : ''}" aria-haspopup="true" aria-expanded="${open}" aria-labelledby="${menu.labelId} ${menu.el}-value">
+      <span class="ms-label" id="${menu.el}-value">${esc(filterMenuLabel(menu, items))}</span>
+      <svg class="ms-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+    <div class="ms-panel" role="group" aria-labelledby="${menu.labelId}">
+      ${items.map(i => `
+      <label class="ms-opt">
+        <input type="checkbox" value="${esc(i.value)}"${set.has(i.value) ? ' checked' : ''}>
+        <span class="ms-opt-label">${esc(i.label)}</span>
+        <span class="ms-count">${i.count}</span>
+      </label>`).join('')}
+      <button type="button" class="ms-clear"${set.size ? '' : ' disabled'}>Show all</button>
+    </div>`;
+}
+function renderFilterMenus() { Object.keys(FILTER_MENUS).forEach(renderFilterMenu); }
+
+// After a tick: refresh just the button, so focus stays on the checkbox
+function syncFilterMenuButton(box) {
+  const menu = FILTER_MENUS[box.dataset.menu];
+  const btn = box.querySelector('.ms-btn');
+  btn.classList.toggle('has-value', menu.set().size > 0);
+  box.querySelector('.ms-label').textContent = filterMenuLabel(menu, menu.items());
+  box.querySelector('.ms-clear').disabled = menu.set().size === 0;
+}
+
+function setFilterMenuOpen(box, open) {
+  box.classList.toggle('open', open);
+  box.querySelector('.ms-btn').setAttribute('aria-expanded', open);
+}
+function closeFilterMenus(except) {
+  document.querySelectorAll('.ms.open').forEach(box => { if (box !== except) setFilterMenuOpen(box, false); });
+}
+
+document.querySelectorAll('.sidebar .ms').forEach(box => {
+  box.addEventListener('click', e => {
+    if (e.target.closest('.ms-btn')) {
+      const open = !box.classList.contains('open');
+      closeFilterMenus(box);
+      setFilterMenuOpen(box, open);
+      if (open) { const first = box.querySelector('.ms-panel input'); if (first) first.focus(); }
+      return;
+    }
+    if (e.target.closest('.ms-clear')) {
+      FILTER_MENUS[box.dataset.menu].set().clear();
+      box.querySelectorAll('.ms-panel input').forEach(i => { i.checked = false; });
+      syncFilterMenuButton(box);
+      applyFilters();
+    }
+  });
+  box.addEventListener('change', e => {
+    if (!e.target.matches('.ms-panel input[type="checkbox"]')) return;
+    const set = FILTER_MENUS[box.dataset.menu].set();
+    if (e.target.checked) set.add(e.target.value); else set.delete(e.target.value);
+    syncFilterMenuButton(box);
+    applyFilters();
+  });
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && box.classList.contains('open')) {
+      e.stopPropagation(); // close just the menu, not the venue drawer as well
+      setFilterMenuOpen(box, false);
+      box.querySelector('.ms-btn').focus();
+    }
+  });
+});
+// Click anywhere else, or tab out, to close
+document.addEventListener('click', e => { if (!e.target.closest('.ms')) closeFilterMenus(); });
+document.addEventListener('focusin', e => { if (!e.target.closest('.ms.open')) closeFilterMenus(e.target.closest('.ms')); });
+
+renderFilterMenus();
 
 // Sliders
 ['food', 'service', 'experience', 'overall'].forEach(key => {
@@ -2201,6 +2358,7 @@ document.getElementById('sortSelect').addEventListener('change', (e) => {
 
 // Reset
 document.getElementById('resetBtn').addEventListener('click', () => {
+  state.activeStatuses.clear();
   state.activeTypes.clear();
   state.activeReasons.clear();
   state.search = '';
@@ -2213,8 +2371,8 @@ document.getElementById('resetBtn').addEventListener('click', () => {
     document.getElementById(k + 'Slider').value = 0;
     document.getElementById(k + 'Val').textContent = '0';
   });
-  renderPills(document.getElementById('typeFilters'), getTypes(), state.activeTypes, applyFilters);
-  renderPills(document.getElementById('reasonFilters'), getReasons(), state.activeReasons, applyFilters);
+  closeFilterMenus();
+  renderFilterMenus();
   applyFilters();
 });
 
@@ -2295,6 +2453,9 @@ function fmtScore(v) {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 }
 
+// Ring colours for upcoming / wish list markers (match .map-legend-swatch.ring)
+const PLAN_MARKER_COLORS = { upcoming: '#C45D3E', wishlist: '#7C5CBF' };
+
 // 18px rounded square centred on the venue (SVG path, used at scale 1)
 const HOTEL_MARKER_PATH = 'M -6 -9 H 6 Q 9 -9 9 -6 V 6 Q 9 9 6 9 H -6 Q -9 9 -9 6 V -6 Q -9 -9 -6 -9 Z';
 
@@ -2320,25 +2481,35 @@ function updateMarkers(filtered, skipFitBounds) {
     if (!v.coords) return;
     var pos = { lat: v.coords[0], lng: v.coords[1] };
     var hotel = isHotel(v);
+    // Upcoming / wish list places: no score yet, so a white centre and a bold ring in the list's colour
+    var plan = isPlanDoc(v);
+    var color = plan ? PLAN_MARKER_COLORS[v.status] : scoreColorHex(v.overall);
     var marker = new google.maps.Marker({
       position: pos,
       icon: {
         // Hotels get a rounded square so they stand out from restaurant circles
         path: hotel ? HOTEL_MARKER_PATH : google.maps.SymbolPath.CIRCLE,
         scale: hotel ? 1 : 10,
-        fillColor: scoreColorHex(v.overall),
-        fillOpacity: 0.25,
-        strokeColor: scoreColorHex(v.overall),
-        strokeOpacity: 0.4,
-        strokeWeight: 1.5,
+        fillColor: plan ? '#FFFFFF' : color,
+        fillOpacity: plan ? 0.9 : 0.25,
+        strokeColor: color,
+        strokeOpacity: plan ? 0.95 : 0.4,
+        strokeWeight: plan ? 3 : 1.5,
       },
       title: v.name
     });
 
+    var detail;
+    if (plan) {
+      var when = planWhen(v);
+      detail = (v.status === 'upcoming' ? 'Upcoming' : 'Wish list') + (when ? ' · ' + when.text : '');
+    } else {
+      detail = fmtScore(v.overall);
+    }
     var infoContent = '<div class="info-window">' +
-      '<div class="popup-name">' + v.name + '</div>' +
-      '<div class="popup-loc">' + (hotel ? 'Hotel · ' : '') + v.location + '</div>' +
-      '<div class="popup-score" style="color:' + scoreColorHex(v.overall) + '">' + fmtScore(v.overall) + '</div>' +
+      '<div class="popup-name">' + esc(v.name) + '</div>' +
+      '<div class="popup-loc">' + (hotel ? 'Hotel · ' : '') + esc(v.location) + '</div>' +
+      '<div class="popup-score" style="color:' + color + '">' + esc(detail) + '</div>' +
       '</div>';
 
     var infoWindow = new google.maps.InfoWindow({ content: infoContent });
@@ -2447,6 +2618,13 @@ function renderList(filtered) {
 
 function listEmptyHTML(cat) {
   const anyInCategory = venues.some(v => venueCategory(v) === state.listCategory);
+  if (anyInCategory && !statusShown('visited')) {
+    return `<div class="list-empty">
+        <div class="empty-title">Visited ${cat.label} are filtered out</div>
+        <div class="empty-text">Add Visited back in the Status filter, or open Upcoming &amp; Wish List</div>
+        <button class="empty-reset" onclick="document.getElementById('resetBtn').click()">Reset filters</button>
+      </div>`;
+  }
   return anyInCategory
     ? `<div class="list-empty">
         <div class="empty-title">No ${cat.label} match your filters</div>
@@ -2517,17 +2695,22 @@ function leagueTableHTML(rows, cat) {
 // ── UPCOMING & WISH LIST ──
 // Stored in the `venues` collection (the Firestore rules only allow that one) with
 // status 'upcoming' | 'wishlist' and source 'plan'. They are kept out of `venues` in
-// the app, so they never reach the map or tables, and functions/index.js leaves them
-// out of AI recommendations. They are enriched like venues when they're added. Added
+// the app, so they never reach the league tables, and functions/index.js leaves them
+// out of AI recommendations. They do go on the map (ringed markers), where the Status
+// filter shows or hides them. They are enriched like venues when they're added. Added
 // and edited through the Add Venue form (its Status dropdown); click one for its drawer.
-const plans = [];
-const PLANS_KEY = 'venuePlans';
 function isPlanDoc(d) { return !!d && (d.status === 'upcoming' || d.status === 'wishlist'); }
 
+// The Status, Type, Reason and search filters apply; the score filters don't (no scores yet)
 function getFilteredPlans() {
   const s = state.search;
-  if (!s) return plans.slice();
-  return plans.filter(p => p.name.toLowerCase().includes(s) || (p.location || '').toLowerCase().includes(s));
+  return plans.filter(p => {
+    if (!statusShown(p.status)) return false;
+    if (state.activeTypes.size > 0 && !state.activeTypes.has(shortType(p.type || ''))) return false;
+    if (state.activeReasons.size > 0 && !state.activeReasons.has(p.reason)) return false;
+    if (s && !p.name.toLowerCase().includes(s) && !(p.location || '').toLowerCase().includes(s)) return false;
+    return true;
+  });
 }
 
 function parseLocalDate(str) {
@@ -2556,8 +2739,9 @@ function plansHTML() {
   });
   const wish = list.filter(p => p.status === 'wishlist').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   listPlans = upcoming.concat(wish);
+  const filtering = state.search || state.activeTypes.size || state.activeReasons.size;
 
-  const section = (status, title, sub, items, offset) => `
+  const section = (status, title, sub, items, offset) => !statusShown(status) ? '' : `
     <div class="plans-section">
       <div class="plans-head">
         <div><div class="plans-title">${title}</div><div class="plans-sub">${sub}</div></div>
@@ -2565,9 +2749,17 @@ function plansHTML() {
       </div>
       ${items.length
         ? `<div class="plan-list">${items.map((p, i) => planCardHTML(p, offset + i)).join('')}</div>`
-        : `<div class="plans-empty">${state.search ? 'Nothing matches your search' : status === 'upcoming' ? 'No bookings yet — add one when you book a table' : 'Nothing on the wish list yet'}</div>`}
+        : `<div class="plans-empty">${filtering ? 'Nothing matches your filters' : status === 'upcoming' ? 'No bookings yet — add one when you book a table' : 'Nothing on the wish list yet'}</div>`}
     </div>`;
 
+  // Status filter set to Visited only
+  if (!statusShown('upcoming') && !statusShown('wishlist')) {
+    return `<div class="list-empty">
+      <div class="empty-title">Upcoming and wish list are filtered out</div>
+      <div class="empty-text">Add them back in the Status filter</div>
+      <button class="empty-reset" onclick="document.getElementById('resetBtn').click()">Reset filters</button>
+    </div>`;
+  }
   return section('upcoming', 'Upcoming', 'Booked and in the diary', upcoming, 0)
     + section('wishlist', 'Wish List', 'Places you want to try', wish, upcoming.length);
 }
@@ -2678,6 +2870,7 @@ listScrollEl.addEventListener('keydown', (e) => {
 
 // ── FILTER ──
 function getFiltered() {
+  if (!statusShown('visited')) return [];
   let f = venues.filter(v => {
     if (state.activeTypes.size > 0 && !state.activeTypes.has(shortType(v.type))) return false;
     if (state.activeReasons.size > 0 && !state.activeReasons.has(v.reason)) return false;
@@ -2700,11 +2893,25 @@ function getFiltered() {
 
 function applyFilters(skipFitBounds) {
   const filtered = getFiltered();
-  document.getElementById('resultCount').innerHTML = `Showing <strong>${filtered.length}</strong> of <strong>${venues.length}</strong>`;
+  const shownPlans = getFilteredPlans(); // upcoming / wish list places share the map
+  document.getElementById('resultCount').innerHTML =
+    `Showing <strong>${filtered.length + shownPlans.length}</strong> of <strong>${venues.length + plans.length}</strong>`;
   renderList(filtered);
-  updateMarkers(filtered, skipFitBounds);
+  updateMarkers(filtered.concat(shownPlans), skipFitBounds);
   updateHotelScoreLabels();
-  document.getElementById('mapLegend').classList.toggle('show', venues.some(isHotel));
+  updateMapLegend(filtered, shownPlans);
+}
+
+// The shape key shows once there are hotels; the upcoming / wish list keys while those are on the map
+function updateMapLegend(filtered, shownPlans) {
+  const shapes = venues.some(isHotel);
+  const upcoming = shownPlans.some(p => p.status === 'upcoming' && hasPin(p));
+  const wish = shownPlans.some(p => p.status === 'wishlist' && hasPin(p));
+  document.getElementById('legendVenues').hidden = !shapes;
+  document.getElementById('legendHotels').hidden = !shapes;
+  document.getElementById('legendUpcoming').hidden = !upcoming;
+  document.getElementById('legendWishlist').hidden = !wish;
+  document.getElementById('mapLegend').classList.toggle('show', shapes || upcoming || wish);
 }
 
 // ── DRAWER ──
@@ -2847,10 +3054,8 @@ function openDrawer(v) {
     <div style="font-size:13px;color:var(--text-secondary);line-height:1.55">${v.knownFor}</div>
     ` : ''}
 
-    ${plan ? '' : `
     <div class="drawer-section-label">Map location</div>
     <div class="loc-section" id="drawerLoc"></div>
-    `}
 
     <div class="drawer-section-label">Photos</div>
     <div class="drawer-photos" id="drawerPhotos">
@@ -2884,7 +3089,7 @@ function openDrawer(v) {
 
   locEdit = null; // a pin move left unsaved on another venue is dropped
   locNotice = null;
-  if (!plan) renderDrawerLocation(v); // planned places aren't on the map
+  renderDrawerLocation(v);
 
   drawer.classList.add('open');
   overlay.classList.add('open');
@@ -3286,6 +3491,7 @@ async function afterPinSaved(v) {
   if (geocodeCache._approx) delete geocodeCache._approx[v.name + ', ' + v.location];
   saveGeoCache();
   saveLocalCache();
+  if (isPlanDoc(v)) savePlansCache(); // upcoming / wish list places have pins too
   locNotice = null;
   if (db && v._firestoreId) {
     try {
@@ -3325,10 +3531,11 @@ async function afterPinSaved(v) {
     btn.querySelector('span') && (btn.querySelector('span').textContent = isOpen ? 'Close' : 'Filters');
   });
 
-  // Close sidebar when a filter pill or reset button is tapped on mobile
+  // Close sidebar when the reset button is tapped on mobile (the dropdowns stay
+  // open so several options can be ticked)
   sidebar.addEventListener('click', function(e) {
     if (window.innerWidth > 768) return;
-    if (e.target.closest('.pill-btn') || e.target.closest('.reset-btn')) {
+    if (e.target.closest('.reset-btn')) {
       setTimeout(function() {
         sidebar.classList.remove('mobile-open');
         btn.classList.remove('active');
@@ -3463,6 +3670,10 @@ function planToFirestoreData(p) {
     visitDate: p.visitDate || null,
     visitTime: p.visitTime || null,
     notes: p.notes || '',
+    coords: p.coords || null,
+    coordsConfirmed: !!p.coordsConfirmed,
+    address: p.address || null,
+    placeId: p.placeId || null,
     source: 'plan',
     createdAt: p.createdAt || Date.now(),
   };
@@ -3500,6 +3711,7 @@ async function deletePlan(p) {
   const idx = plans.indexOf(p);
   if (idx !== -1) plans.splice(idx, 1);
   savePlansCache();
+  updateFiltersAfterChange(); // the Status dropdown's counts
   if (!db || !p._firestoreId) return;
   try {
     await db.collection('venues').doc(p._firestoreId).delete();
@@ -3670,9 +3882,9 @@ function setAddVenueLoading(loading) {
   if (loading) text.textContent = addVenueStatus() === 'visited' ? 'Geocoding…' : 'Saving…';
 }
 
+// Venues or plans were added, edited or deleted: the dropdowns' options and counts follow
 function updateFiltersAfterChange() {
-  renderPills(document.getElementById('typeFilters'), getTypes(), state.activeTypes, applyFilters);
-  renderPills(document.getElementById('reasonFilters'), getReasons(), state.activeReasons, applyFilters);
+  renderFilterMenus();
 }
 
 function deleteVenue(v) {
@@ -3806,8 +4018,11 @@ document.getElementById('addVenueSubmit').addEventListener('click', async functi
     // unless it was renamed or moved here (then it's enriched afresh)
     if (fromPlan && fromPlan.name === name && fromPlan.location === location) {
       Object.assign(newVenue, enrichmentOf(fromPlan));
+      if (isPinConfirmed(fromPlan)) {
+        Object.assign(newVenue, { coords: fromPlan.coords, coordsConfirmed: true, address: fromPlan.address || null, placeId: fromPlan.placeId || null });
+      }
     }
-    newVenue.coords = await geocodeVenue(newVenue);
+    if (!isPinConfirmed(newVenue)) newVenue.coords = await geocodeVenue(newVenue);
     if (placesReady) await getVenuePhotos(newVenue);
 
     venues.push(newVenue);
@@ -3840,13 +4055,29 @@ async function savePlanFromForm(fields) {
     notes: document.getElementById('av-notes').value.trim(),
   });
   let plan = editingPlan;
+  const oldKey = plan ? plan.name + ', ' + plan.location : null;
+  const moved = !plan || plan.name !== fields.name || plan.location !== fields.location;
   if (plan) {
     Object.assign(plan, fields);
   } else {
     plan = Object.assign({ createdAt: Date.now(), source: 'plan' }, fields);
     plans.push(plan);
   }
+  // Pin it on the map, as for venues: a pin confirmed by hand stays put
+  if (moved || !hasPin(plan)) {
+    if (oldKey && moved) {
+      delete geocodeCache[oldKey];
+      if (geocodeCache._approx) delete geocodeCache._approx[oldKey];
+    }
+    if (isPinConfirmed(plan)) {
+      geocodeCache[plan.name + ', ' + plan.location] = plan.coords;
+      saveGeoCache();
+    } else {
+      plan.coords = await geocodeVenue(plan);
+    }
+  }
   await savePlan(plan);
+  updateFiltersAfterChange();
   const drawerShowsIt = _drawerVenueRef === plan && document.getElementById('drawer').classList.contains('open');
   closeAddVenueModal();
   watchEnrichment(plan);
@@ -4044,8 +4275,8 @@ window.onGoogleMapsReady = function() {
   loadingMsg.textContent = 'Loading venues…';
   await loadAllVenues();
 
-  // Apply fallback coords for any venue still missing them
-  venues.forEach(function(v) {
+  // Apply fallback coords for any venue (or upcoming / wish list place) still missing them
+  venues.concat(plans).forEach(function(v) {
     if (v.coords) return;
     var key = v.name + ', ' + v.location;
     if (geocodeCache[key]) {

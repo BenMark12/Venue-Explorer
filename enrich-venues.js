@@ -137,9 +137,8 @@ async function main() {
   console.log('Fetching venues from Firestore…');
   const snapshot = await db.collection('venues').get();
   const all = snapshot.docs;
-  // Skip upcoming / wish list entries — they share the collection but aren't visited venues
-  const isPlan = (v) => v.status === 'upcoming' || v.status === 'wishlist';
-  const toEnrich = all.filter(doc => !doc.data().enriched && !isPlan(doc.data()));
+  // Upcoming / wish list entries share the collection and are enriched too
+  const toEnrich = all.filter(doc => !doc.data().enriched);
 
   console.log(`Total venues: ${all.length}`);
   console.log(`Already enriched: ${all.length - toEnrich.length}`);

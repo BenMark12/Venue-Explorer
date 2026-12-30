@@ -544,7 +544,13 @@ input[type="range"]::-moz-range-thumb {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: border-color var(--transition), box-shadow var(--transition);
 }
+.plan-card:hover { border-color: var(--accent); }
+.plan-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.plan-extra { font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
+.plan-extra .plan-accolade { font-weight: 600; color: #C45D3E; }
 .plan-date {
   flex-shrink: 0;
   width: 52px;
@@ -1445,6 +1451,31 @@ input[type="range"]::-moz-range-thumb {
   margin: 0;
 }
 
+.modal [hidden] { display: none !important; }
+/* Upcoming / wish list: scores and "What I liked" wait until you've been */
+.form-section-note { display: none; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.form-section.is-off { opacity: 0.45; filter: grayscale(1); }
+.form-section.is-off .form-section-note { display: inline; }
+.form-section.is-off .score-number,
+.form-section.is-off .form-textarea { background: var(--border-light); cursor: not-allowed; }
+.form-select:disabled { cursor: not-allowed; opacity: 0.7; }
+
+/* Drawer for an upcoming / wish list place */
+.badge-plan { background: var(--accent-light); color: var(--accent); }
+.badge-plan.wish { background: var(--border-light); color: var(--text-secondary); }
+.drawer-when {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--accent-light);
+  color: var(--accent);
+  font-size: 13px; font-weight: 600;
+}
+.drawer-when.past { background: var(--amber-bg); color: var(--amber); }
+.drawer-when.none { background: var(--border-light); color: var(--text-tertiary); font-weight: 500; }
+.drawer-section-label .section-note { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--text-tertiary); }
+.not-been { opacity: 0.45; filter: grayscale(1); }
+
 /* ── DRAWER ACTION BUTTONS ── */
 .drawer-actions {
   display: flex;
@@ -1641,56 +1672,6 @@ input[type="range"]::-moz-range-thumb {
   <div class="drawer-body" id="drawerBody"></div>
 </div>
 
-<!-- PLAN MODAL (upcoming bookings / wish list) -->
-<div class="modal-overlay" id="planOverlay" role="dialog" aria-modal="true" aria-label="Upcoming or wish list place">
-  <div class="modal">
-    <div class="modal-header">
-      <div class="modal-title" id="planModalTitle">Add to Wish List</div>
-      <button class="modal-close" id="planClose" aria-label="Close">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-    </div>
-    <div class="modal-body">
-      <div class="form-group">
-        <div class="form-label">List</div>
-        <div class="pill-group" id="planStatusPills">
-          <button type="button" class="pill-btn" data-status="upcoming">Upcoming (booked)</button>
-          <button type="button" class="pill-btn" data-status="wishlist">Wish list</button>
-        </div>
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="pl-name">Name *</label>
-        <input class="form-input" id="pl-name" type="text" placeholder="e.g. Ikoyi" autocomplete="off">
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label" for="pl-type">Type</label>
-          <select class="form-select" id="pl-type"></select>
-        </div>
-        <div class="form-group" id="pl-date-group">
-          <label class="form-label" for="pl-date">Booked for</label>
-          <input class="form-input" id="pl-date" type="date">
-        </div>
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="pl-location">Location *</label>
-        <input class="form-input" id="pl-location" type="text" placeholder="e.g. St James's, London" autocomplete="off">
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="pl-notes">Notes</label>
-        <textarea class="form-textarea" id="pl-notes" placeholder="Who recommended it, what to order, booking details…"></textarea>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn-cancel" id="planCancel">Cancel</button>
-      <button class="btn-submit" id="planSubmit">
-        <div class="btn-submit-spinner"></div>
-        <span id="planSubmitText">Save</span>
-      </button>
-    </div>
-  </div>
-</div>
-
 <!-- ADD VENUE MODAL -->
 <div class="modal-overlay" id="addVenueOverlay" role="dialog" aria-modal="true" aria-label="Add new venue">
   <div class="modal" id="addVenueModal">
@@ -1701,6 +1682,14 @@ input[type="range"]::-moz-range-thumb {
       </button>
     </div>
     <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label" for="av-status">Status</label>
+        <select class="form-select" id="av-status">
+          <option value="visited" selected>Visited — rate it</option>
+          <option value="upcoming">Upcoming (booked)</option>
+          <option value="wishlist">Wish list</option>
+        </select>
+      </div>
       <div class="form-group">
         <label class="form-label" for="av-name">Venue Name *</label>
         <input class="form-input" id="av-name" type="text" placeholder="e.g. The Clove Club" required autocomplete="off">
@@ -1736,9 +1725,19 @@ input[type="range"]::-moz-range-thumb {
         <label class="form-label" for="av-location">Location *</label>
         <input class="form-input" id="av-location" type="text" placeholder="e.g. Shoreditch, London" required autocomplete="off">
       </div>
+      <div class="form-row" id="av-when" hidden>
+        <div class="form-group">
+          <label class="form-label" for="av-date" id="av-date-label">Expected date</label>
+          <input class="form-input" id="av-date" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="av-time">Expected time</label>
+          <input class="form-input" id="av-time" type="time">
+        </div>
+      </div>
       <hr class="form-divider">
-      <div class="form-group">
-        <div class="filter-label" style="margin-bottom:10px">Scores (1–100)</div>
+      <div class="form-group form-section" id="av-scores">
+        <div class="filter-label" style="margin-bottom:10px">Scores (1–100) <span class="form-section-note">— once you've been</span></div>
         <div class="score-grid">
           <div class="score-input-group">
             <label class="form-label" for="av-food" id="av-food-label">Food / Drinks</label>
@@ -1755,9 +1754,13 @@ input[type="range"]::-moz-range-thumb {
         </div>
       </div>
       <hr class="form-divider">
-      <div class="form-group">
-        <label class="form-label" for="av-liked">What I liked</label>
+      <div class="form-group form-section" id="av-liked-group">
+        <label class="form-label" for="av-liked">What I liked <span class="form-section-note">— once you've been</span></label>
         <textarea class="form-textarea" id="av-liked" placeholder="Describe what made this venue special…"></textarea>
+      </div>
+      <div class="form-group" id="av-notes-group" hidden>
+        <label class="form-label" for="av-notes">Notes</label>
+        <textarea class="form-textarea" id="av-notes" placeholder="Who recommended it, what to order, booking details…"></textarea>
       </div>
     </div>
     <div class="modal-footer">
@@ -2514,7 +2517,9 @@ function leagueTableHTML(rows, cat) {
 // ── UPCOMING & WISH LIST ──
 // Stored in the `venues` collection (the Firestore rules only allow that one) with
 // status 'upcoming' | 'wishlist' and source 'plan'. They are kept out of `venues` in
-// the app, and functions/index.js skips them, so they never reach the map, tables or AI.
+// the app, so they never reach the map or tables, and functions/index.js leaves them
+// out of AI recommendations. They are enriched like venues when they're added. Added
+// and edited through the Add Venue form (its Status dropdown); click one for its drawer.
 const plans = [];
 const PLANS_KEY = 'venuePlans';
 function isPlanDoc(d) { return !!d && (d.status === 'upcoming' || d.status === 'wishlist'); }
@@ -2567,21 +2572,47 @@ function plansHTML() {
     + section('wishlist', 'Wish List', 'Places you want to try', wish, upcoming.length);
 }
 
+// When a planned visit is expected: { date, n (days from today), past, text } or null
+function planWhen(p) {
+  const date = parseLocalDate(p.visitDate);
+  const time = /^\d{2}:\d{2}$/.test(p.visitTime || '') ? p.visitTime : '';
+  if (!date && !time) return null;
+  if (!date) return { date: null, n: null, past: false, text: `${time} · date TBC` };
+  const n = daysFromToday(date);
+  const day = date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  return { date, n, past: n < 0, text: `${day}${time ? ' at ' + time : ''} · ${relativeDay(n)}` };
+}
+
+// Short accolades for a plan card, from its enrichment
+function planAccolades(p) {
+  const out = [];
+  if (p.michelin && p.michelin.listed) out.push(p.michelin.stars > 0 ? 'Michelin ' + '★'.repeat(p.michelin.stars) : 'Michelin Guide');
+  if (p.michelinKeys && p.michelinKeys.listed) out.push(p.michelinKeys.keys > 0 ? `Michelin ${p.michelinKeys.keys} Key${p.michelinKeys.keys > 1 ? 's' : ''}` : 'Michelin Guide');
+  if (p.worlds50best && p.worlds50best.listed) out.push("World's 50 Best" + (p.worlds50best.rank ? ' #' + p.worlds50best.rank : ''));
+  if (p.worlds50bestHotels && p.worlds50bestHotels.listed) out.push("World's 50 Best Hotels" + (p.worlds50bestHotels.rank ? ' #' + p.worlds50bestHotels.rank : ''));
+  return out;
+}
+
 function planCardHTML(p, idx) {
   const isUpcoming = p.status === 'upcoming';
-  const date = parseLocalDate(p.visitDate);
-  const n = date ? daysFromToday(date) : null;
-  const past = n !== null && n < 0;
-  const dateBlock = !isUpcoming ? '' : date
+  const when = planWhen(p);
+  const date = when && when.date;
+  const past = !!(when && when.past);
+  // Upcoming always shows a date (or TBC); a wish list place only once it has one
+  const dateBlock = date
     ? `<div class="plan-date${past ? ' past' : ''}"><div class="plan-date-day">${date.getDate()}</div><div class="plan-date-mon">${date.toLocaleDateString('en-GB', { month: 'short' })}</div></div>`
-    : `<div class="plan-date none"><div class="plan-date-day">?</div><div class="plan-date-mon">TBC</div></div>`;
+    : isUpcoming ? `<div class="plan-date none"><div class="plan-date-day">?</div><div class="plan-date-mon">TBC</div></div>` : '';
   const meta = [shortType(p.type || ''), p.location].filter(Boolean).map(esc).join(' · ');
-  return `<div class="plan-card">
+  const style = isHotelType(p.type) ? p.hotelStyle : p.cuisineStyle;
+  const accolades = planAccolades(p).map(a => `<span class="plan-accolade">${esc(a)}</span>`);
+  const extra = accolades.concat([style, p.priceRange].filter(Boolean).map(esc)).join(' · ');
+  return `<div class="plan-card" data-card="${idx}" tabindex="0" aria-label="${esc(p.name)} — open details">
     ${dateBlock}
     <div class="plan-body">
       <div class="plan-name">${esc(p.name)}</div>
       <div class="plan-meta">${meta}</div>
-      ${isUpcoming && date ? `<div class="plan-when${past ? ' past' : ''}">${date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} · ${relativeDay(n)}</div>` : ''}
+      ${extra ? `<div class="plan-extra">${extra}</div>` : ''}
+      ${when ? `<div class="plan-when${past ? ' past' : ''}">${when.text}</div>` : ''}
       ${p.notes ? `<div class="plan-notes">${esc(p.notes)}</div>` : ''}
       <div class="plan-actions">
         ${!isUpcoming ? `<button class="plan-btn" data-action="book" data-plan="${idx}">Booked it</button>` : ''}
@@ -2616,13 +2647,17 @@ listScrollEl.addEventListener('click', (e) => {
   if (row) { selectVenue(listRows[+row.dataset.idx]); return; }
 
   const action = e.target.closest('[data-action]');
-  if (!action) return;
+  if (!action) {
+    const card = e.target.closest('.plan-card[data-card]');
+    if (card) openDrawer(listPlans[+card.dataset.card]);
+    return;
+  }
   const plan = action.dataset.plan !== undefined ? listPlans[+action.dataset.plan] : null;
   switch (action.dataset.action) {
-    case 'add': openPlanModal(null, action.dataset.status); break;
-    case 'book': openPlanModal(plan, 'upcoming'); break;
-    case 'edit': openPlanModal(plan); break;
-    case 'rate': openAddVenueModal(null, { name: plan.name, location: plan.location, type: plan.type }, plan); break;
+    case 'add': openAddVenueModal(null, { status: action.dataset.status }); break;
+    case 'book': openAddVenueModal(plan, { status: 'upcoming' }); break;
+    case 'edit': openAddVenueModal(plan); break;
+    case 'rate': openAddVenueModal(plan, { status: 'visited' }); break;
     case 'delete':
       if (action.classList.contains('confirming')) {
         deletePlan(plan).then(() => applyFilters(true));
@@ -2637,6 +2672,8 @@ listScrollEl.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   const row = e.target.closest('tr[data-idx]');
   if (row) selectVenue(listRows[+row.dataset.idx]);
+  // The card itself, not a button inside it
+  if (e.target.matches('.plan-card[data-card]')) openDrawer(listPlans[+e.target.dataset.card]);
 });
 
 // ── FILTER ──
@@ -2742,16 +2779,30 @@ function openDrawer(v) {
       }).join('')
     : '';
 
-  const enrichingNotice = (!v.enriched && v.source === 'user')
+  // Upcoming / wish list: not been yet, so scores and "What I liked" are greyed out
+  const plan = isPlanDoc(v);
+  const enrichingNotice = (!v.enriched && (v.source === 'user' || plan))
     ? `<div class="enriching-notice"><div class="enriching-spinner"></div>Enriching venue data — check back shortly</div>`
     : '';
+
+  let whenHTML = '';
+  if (plan) {
+    const when = planWhen(v);
+    const label = v.status === 'upcoming' ? 'Booked for' : 'Hoping to go';
+    whenHTML = when
+      ? `<div class="drawer-when${when.past ? ' past' : ''}">📅 ${label} ${esc(when.text)}</div>`
+      : `<div class="drawer-when none">📅 ${v.status === 'upcoming' ? 'Date and time to be confirmed' : 'No date planned yet'}</div>`;
+  }
+  const notBeen = `<span class="section-note">— once you've been</span>`;
 
   body.innerHTML = `
     <div class="drawer-badges">
       <span class="${typeBadgeClass(v)}">${shortType(v.type)}</span>
-      <span class="badge badge-reason">${v.reason}</span>
+      ${plan ? `<span class="badge badge-plan${v.status === 'wishlist' ? ' wish' : ''}">${v.status === 'upcoming' ? 'Upcoming' : 'Wish list'}</span>` : ''}
+      ${v.reason ? `<span class="badge badge-reason">${esc(v.reason)}</span>` : ''}
       ${v.source === 'user' ? '<span class="badge badge-custom">Added by you</span>' : ''}
     </div>
+    ${whenHTML}
 
     <div class="drawer-location">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -2763,18 +2814,23 @@ function openDrawer(v) {
     ${metaItems.length ? `<div class="enrichment-meta">${metaItems.join('')}</div>` : ''}
     ${enrichingNotice}
 
-    <div class="drawer-section-label">Scores</div>
-    <div class="score-breakdown">
-      ${scoreBarHTML(firstScoreLabel(v), v.food)}
-      ${scoreBarHTML('Service', v.service)}
-      ${scoreBarHTML(thirdScoreLabel(v), v.experience)}
-      ${scoreBarHTML('Overall', v.overall)}
+    <div class="drawer-section-label">Scores ${plan ? notBeen : ''}</div>
+    <div class="score-breakdown${plan ? ' not-been' : ''}">
+      ${scoreBarHTML(firstScoreLabel(v), plan ? null : v.food)}
+      ${scoreBarHTML('Service', plan ? null : v.service)}
+      ${scoreBarHTML(thirdScoreLabel(v), plan ? null : v.experience)}
+      ${scoreBarHTML('Overall', plan ? null : v.overall)}
     </div>
 
-    <div class="drawer-section-label">What I liked</div>
-    <div class="note-block">
-      <div class="note-text">${v.liked}</div>
+    <div class="drawer-section-label">What I liked ${plan ? notBeen : ''}</div>
+    <div class="note-block${plan ? ' not-been' : ''}">
+      <div class="note-text">${plan ? 'Not been yet — add your thoughts when you rate it.' : v.liked}</div>
     </div>
+
+    ${plan && v.notes ? `
+    <div class="drawer-section-label">Notes</div>
+    <div style="font-size:13px;color:var(--text-secondary);line-height:1.55;white-space:pre-line">${esc(v.notes)}</div>
+    ` : ''}
 
     ${v.reviewSummary ? `
     <div class="drawer-section-label">Critics say</div>
@@ -2791,8 +2847,10 @@ function openDrawer(v) {
     <div style="font-size:13px;color:var(--text-secondary);line-height:1.55">${v.knownFor}</div>
     ` : ''}
 
+    ${plan ? '' : `
     <div class="drawer-section-label">Map location</div>
     <div class="loc-section" id="drawerLoc"></div>
+    `}
 
     <div class="drawer-section-label">Photos</div>
     <div class="drawer-photos" id="drawerPhotos">
@@ -2826,7 +2884,7 @@ function openDrawer(v) {
 
   locEdit = null; // a pin move left unsaved on another venue is dropped
   locNotice = null;
-  renderDrawerLocation(v);
+  if (!plan) renderDrawerLocation(v); // planned places aren't on the map
 
   drawer.classList.add('open');
   overlay.classList.add('open');
@@ -2892,7 +2950,15 @@ async function loadDrawerPhotos(v) {
   }
 }
 
+// val null: not scored yet (an upcoming / wish list place) — an empty bar and a dash
 function scoreBarHTML(label, val) {
+  if (val === null) {
+    return `<div class="score-bar-row">
+    <span class="score-bar-label">${label}</span>
+    <div class="score-bar-track"></div>
+    <span class="score-bar-val" style="color:var(--text-tertiary)">—</span>
+  </div>`;
+  }
   const pct = Math.max(0, Math.min(100, Number(val) || 0));
   const color = scoreColorVar(val);
   return `<div class="score-bar-row">
@@ -3385,17 +3451,32 @@ function savePlansCache() {
   try { localStorage.setItem(PLANS_KEY, JSON.stringify(plans)); } catch(e) {}
 }
 
+// A new plan document is enriched by functions/index.js like a new venue. Updates
+// merge, so the enrichment it adds is kept.
 function planToFirestoreData(p) {
   return {
     name: p.name,
     type: p.type || '',
     location: p.location,
+    reason: p.reason || '',
     status: p.status,
     visitDate: p.visitDate || null,
+    visitTime: p.visitTime || null,
     notes: p.notes || '',
     source: 'plan',
     createdAt: p.createdAt || Date.now(),
   };
+}
+
+// Fields functions/index.js adds when it enriches a document. A planned place is
+// enriched when it's added, so rating it carries them over to the new venue
+// (which then isn't enriched a second time).
+const ENRICHMENT_FIELDS = ['enriched', 'michelin', 'worlds50best', 'michelinKeys', 'worlds50bestHotels',
+  'starRating', 'priceRange', 'website', 'reviewSummary', 'reviewExtracts', 'cuisineStyle', 'hotelStyle', 'knownFor'];
+function enrichmentOf(v) {
+  const out = {};
+  ENRICHMENT_FIELDS.forEach(k => { if (v[k] !== undefined) out[k] = v[k]; });
+  return out;
 }
 
 async function savePlan(p) {
@@ -3454,7 +3535,8 @@ async function saveVenueToFirestore(venue) {
       // enrichment the Cloud Function added (Michelin, reviews, hotel details, enriched flag)
       await db.collection('venues').doc(venue._firestoreId).set(data, { merge: true });
     } else {
-      const ref = await db.collection('venues').add(data);
+      // A venue rated from Upcoming / Wish List brings that place's enrichment with it
+      const ref = await db.collection('venues').add(Object.assign(data, enrichmentOf(venue)));
       venue._firestoreId = ref.id;
     }
     saveLocalCache(); // keep cache in sync with Firestore id
@@ -3472,51 +3554,83 @@ async function deleteVenueFromFirestore(venue) {
   }
 }
 
-// prefill: { name, location, type } for a new venue; fromPlan: the upcoming / wish list
-// entry being rated, removed once the new venue is saved.
-let ratingPlan = null;
-function openAddVenueModal(venueToEdit, prefill, fromPlan) {
-  editingVenue = venueToEdit || null;
-  ratingPlan = fromPlan || null;
-  const title = document.getElementById('addVenueModalTitle');
-  const submitText = document.getElementById('addVenueSubmitText');
+// item: a venue, or an upcoming / wish list place, to edit (null to add one).
+// opts.status presets the Status dropdown: 'visited' to rate a planned place, or
+// 'upcoming' / 'wishlist' to add one (or book a wish list place).
+let editingPlan = null;
+function openAddVenueModal(item, opts) {
+  opts = opts || {};
+  const plan = isPlanDoc(item) ? item : null;
+  editingVenue = item && !plan ? item : null;
+  editingPlan = plan;
+  const set = (id, value) => { document.getElementById(id).value = value; };
+  const typeSel = document.getElementById('av-type');
+  const reasonSel = document.getElementById('av-reason');
+  const statusSel = document.getElementById('av-status');
+
+  // Type and reason carry over from the last venue added, as before
+  ['av-name', 'av-location', 'av-liked', 'av-notes', 'av-date', 'av-time'].forEach(id => set(id, ''));
+  ['av-food', 'av-service', 'av-experience'].forEach(id => set(id, 70));
 
   if (editingVenue) {
-    title.textContent = 'Edit Venue';
-    submitText.textContent = 'Save changes';
-    // Pre-fill fields
-    document.getElementById('av-name').value = editingVenue.name;
-    document.getElementById('av-location').value = editingVenue.location;
-    document.getElementById('av-type').value = editingVenue.type;
+    set('av-name', editingVenue.name);
+    set('av-location', editingVenue.location);
+    typeSel.value = editingVenue.type;
     syncAddVenueHotelFields(); // so a hotel's "Big Trip" reason exists before it's selected
-    document.getElementById('av-reason').value = editingVenue.reason;
-    document.getElementById('av-food').value = editingVenue.food;
-    document.getElementById('av-service').value = editingVenue.service;
-    document.getElementById('av-experience').value = editingVenue.experience;
-    document.getElementById('av-liked').value = editingVenue.liked || '';
+    reasonSel.value = editingVenue.reason;
+    set('av-food', editingVenue.food);
+    set('av-service', editingVenue.service);
+    set('av-experience', editingVenue.experience);
+    set('av-liked', editingVenue.liked || '');
+    statusSel.value = 'visited';
+  } else if (plan) {
+    set('av-name', plan.name);
+    set('av-location', plan.location || '');
+    if (plan.type && [...typeSel.options].some(o => o.value === plan.type)) typeSel.value = plan.type;
+    syncAddVenueHotelFields();
+    reasonSel.value = plan.reason && [...reasonSel.options].some(o => o.value === plan.reason) ? plan.reason : 'Nice Regular';
+    set('av-date', plan.visitDate || '');
+    set('av-time', plan.visitTime || '');
+    set('av-notes', plan.notes || '');
+    statusSel.value = opts.status || plan.status;
   } else {
-    title.textContent = 'Add Venue';
-    submitText.textContent = 'Add to map';
-    document.getElementById('av-name').value = '';
-    document.getElementById('av-location').value = '';
-    document.getElementById('av-liked').value = '';
-    document.getElementById('av-food').value = 70;
-    document.getElementById('av-service').value = 70;
-    document.getElementById('av-experience').value = 70;
-    if (prefill) {
-      title.textContent = 'Rate ' + prefill.name;
-      document.getElementById('av-name').value = prefill.name || '';
-      document.getElementById('av-location').value = prefill.location || '';
-      const typeSel = document.getElementById('av-type');
-      if (prefill.type && [...typeSel.options].some(o => o.value === prefill.type)) typeSel.value = prefill.type;
-    }
+    statusSel.value = opts.status || 'visited';
   }
+  // A rated venue has been visited; it can't go back on the list
+  statusSel.disabled = !!editingVenue;
   syncAddVenueHotelFields();
 
   setAddVenueLoading(false);
+  syncAddVenueStatus();
   document.getElementById('addVenueOverlay').classList.add('open');
-  setTimeout(function() { document.getElementById('av-name').focus(); }, 50);
+  // "Booked it" jumps straight to the date
+  const focusId = plan && opts.status === 'upcoming' && plan.status !== 'upcoming' ? 'av-date' : 'av-name';
+  setTimeout(function() { document.getElementById(focusId).focus(); }, 50);
 }
+
+function addVenueStatus() { return document.getElementById('av-status').value; }
+
+// Upcoming / wish list: not been yet, so the scores and "What I liked" are greyed
+// out and the expected date, time and notes are asked for instead
+function syncAddVenueStatus() {
+  const status = addVenueStatus();
+  const planned = status !== 'visited';
+  ['av-scores', 'av-liked-group'].forEach(id => document.getElementById(id).classList.toggle('is-off', planned));
+  ['av-food', 'av-service', 'av-experience', 'av-liked'].forEach(id => { document.getElementById(id).disabled = planned; });
+  document.getElementById('av-when').hidden = !planned;
+  document.getElementById('av-notes-group').hidden = !planned;
+
+  const listName = status === 'upcoming' ? 'Upcoming' : 'Wish List';
+  let title, submit;
+  if (editingVenue) { title = 'Edit Venue'; submit = 'Save changes'; }
+  else if (editingPlan && !planned) { title = 'Rate ' + editingPlan.name; submit = 'Add to map'; }
+  else if (editingPlan) { title = 'Edit ' + editingPlan.name; submit = editingPlan.status === status ? 'Save changes' : 'Move to ' + listName; }
+  else if (planned) { title = status === 'upcoming' ? 'Add Upcoming Booking' : 'Add to Wish List'; submit = 'Add to ' + listName; }
+  else { title = 'Add Venue'; submit = 'Add to map'; }
+  document.getElementById('addVenueModalTitle').textContent = title;
+  if (!document.getElementById('addVenueSubmit').disabled) document.getElementById('addVenueSubmitText').textContent = submit;
+}
+document.getElementById('av-status').addEventListener('change', syncAddVenueStatus);
 
 // Hotels score Rooms and Location in place of Food / Drinks and Experience,
 // and get the hotel-only reasons
@@ -3544,7 +3658,7 @@ document.getElementById('av-type').addEventListener('change', syncAddVenueHotelF
 function closeAddVenueModal() {
   document.getElementById('addVenueOverlay').classList.remove('open');
   editingVenue = null;
-  ratingPlan = null;
+  editingPlan = null;
   setAddVenueLoading(false);
 }
 
@@ -3553,7 +3667,7 @@ function setAddVenueLoading(loading) {
   const text = document.getElementById('addVenueSubmitText');
   btn.disabled = loading;
   btn.classList.toggle('loading', loading);
-  if (loading) text.textContent = 'Geocoding…';
+  if (loading) text.textContent = addVenueStatus() === 'visited' ? 'Geocoding…' : 'Saving…';
 }
 
 function updateFiltersAfterChange() {
@@ -3591,7 +3705,14 @@ document.getElementById('drawerDeleteNo').addEventListener('click', function() {
 
 document.getElementById('drawerDeleteYes').addEventListener('click', function() {
   document.getElementById('drawerDeleteConfirm').classList.remove('show');
-  if (_drawerVenueRef) deleteVenue(_drawerVenueRef);
+  if (!_drawerVenueRef) return;
+  if (isPlanDoc(_drawerVenueRef)) {
+    const p = _drawerVenueRef;
+    closeDrawer();
+    deletePlan(p).then(() => applyFilters(true));
+  } else {
+    deleteVenue(_drawerVenueRef);
+  }
 });
 
 // ── Add/Edit submit ──
@@ -3619,6 +3740,13 @@ document.getElementById('addVenueSubmit').addEventListener('click', async functi
 
   if (!name) { document.getElementById('av-name').focus(); return; }
   if (!location) { document.getElementById('av-location').focus(); return; }
+
+  // Upcoming / wish list: not been yet, so no scores or "What I liked"
+  const status = addVenueStatus();
+  if (status !== 'visited') {
+    await savePlanFromForm({ name, location, type, reason, status });
+    return;
+  }
 
   // Whole numbers on the 1–100 scale (the same precision as one decimal place on 1–10)
   const overall = Math.round((food + service + experience) / 3);
@@ -3671,22 +3799,28 @@ document.getElementById('addVenueSubmit').addEventListener('click', async functi
     setTimeout(function() { selectVenue(edited); }, 100);
 
   } else {
-    // ── ADD new venue ──
+    // ── ADD new venue (or rate an upcoming / wish list place) ──
+    const fromPlan = editingPlan;
     const newVenue = { name, type, location, reason, food, service, experience, overall, scoreScale: 100, liked, source: 'user' };
+    // Rated from Upcoming / Wish List: keep the details already fetched for it,
+    // unless it was renamed or moved here (then it's enriched afresh)
+    if (fromPlan && fromPlan.name === name && fromPlan.location === location) {
+      Object.assign(newVenue, enrichmentOf(fromPlan));
+    }
     newVenue.coords = await geocodeVenue(newVenue);
     if (placesReady) await getVenuePhotos(newVenue);
 
     venues.push(newVenue);
     await saveVenueToFirestore(newVenue);
-    // Rated from Upcoming / Wish List: it's been visited, so take it off the list
-    if (ratingPlan) {
-      const done = ratingPlan;
-      ratingPlan = null;
-      deletePlan(done);
+    // It's been visited, so take it off the list
+    if (fromPlan) {
+      if (_drawerVenueRef === fromPlan) closeDrawer();
+      deletePlan(fromPlan);
     }
     updateFiltersAfterChange();
     applyFilters();
     closeAddVenueModal();
+    watchEnrichment(newVenue);
 
     if (newVenue.coords && map) {
       map.panTo({ lat: newVenue.coords[0], lng: newVenue.coords[1] });
@@ -3697,83 +3831,14 @@ document.getElementById('addVenueSubmit').addEventListener('click', async functi
   }
 });
 
-// ── UPCOMING / WISH LIST MODAL ──
-let editingPlan = null;
-let planStatus = 'wishlist';
-document.getElementById('pl-type').innerHTML = document.getElementById('av-type').innerHTML;
-
-function setPlanStatus(status) {
-  planStatus = status;
-  document.querySelectorAll('#planStatusPills .pill-btn').forEach(b => {
-    const on = b.dataset.status === status;
-    b.classList.toggle('active', on);
-    b.setAttribute('aria-pressed', on);
+// Save the form as an upcoming / wish list place: a new one, or the one being edited
+async function savePlanFromForm(fields) {
+  setAddVenueLoading(true);
+  Object.assign(fields, {
+    visitDate: document.getElementById('av-date').value || null,
+    visitTime: document.getElementById('av-time').value || null,
+    notes: document.getElementById('av-notes').value.trim(),
   });
-  document.getElementById('pl-date-group').style.visibility = status === 'upcoming' ? 'visible' : 'hidden';
-  if (!editingPlan) {
-    document.getElementById('planModalTitle').textContent = status === 'upcoming' ? 'Add Upcoming Booking' : 'Add to Wish List';
-  }
-}
-
-function openPlanModal(plan, status) {
-  editingPlan = plan || null;
-  document.getElementById('planModalTitle').textContent = editingPlan ? 'Edit ' + editingPlan.name : '';
-  document.getElementById('pl-name').value = editingPlan ? editingPlan.name : '';
-  document.getElementById('pl-location').value = editingPlan ? editingPlan.location : '';
-  document.getElementById('pl-notes').value = editingPlan ? (editingPlan.notes || '') : '';
-  document.getElementById('pl-date').value = editingPlan ? (editingPlan.visitDate || '') : '';
-  const typeSel = document.getElementById('pl-type');
-  typeSel.value = editingPlan && [...typeSel.options].some(o => o.value === editingPlan.type)
-    ? editingPlan.type
-    : 'Fine Dining Restaurant (A La Carte)';
-  setPlanStatus(status || (editingPlan ? editingPlan.status : 'wishlist'));
-  setPlanSaving(false);
-  document.getElementById('planOverlay').classList.add('open');
-  // "Booked it" jumps straight to the date
-  const focusId = editingPlan && status === 'upcoming' && editingPlan.status !== 'upcoming' ? 'pl-date' : 'pl-name';
-  setTimeout(() => document.getElementById(focusId).focus(), 50);
-}
-
-function closePlanModal() {
-  document.getElementById('planOverlay').classList.remove('open');
-  editingPlan = null;
-}
-
-function setPlanSaving(on) {
-  const btn = document.getElementById('planSubmit');
-  btn.disabled = on;
-  btn.classList.toggle('loading', on);
-  document.getElementById('planSubmitText').textContent = on ? 'Saving…' : 'Save';
-}
-
-document.getElementById('planStatusPills').addEventListener('click', (e) => {
-  const b = e.target.closest('.pill-btn');
-  if (b) setPlanStatus(b.dataset.status);
-});
-document.getElementById('planClose').addEventListener('click', closePlanModal);
-document.getElementById('planCancel').addEventListener('click', closePlanModal);
-document.getElementById('planOverlay').addEventListener('click', function(e) {
-  if (e.target === this) closePlanModal();
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && document.getElementById('planOverlay').classList.contains('open')) closePlanModal();
-});
-
-document.getElementById('planSubmit').addEventListener('click', async () => {
-  const name = document.getElementById('pl-name').value.trim();
-  const location = document.getElementById('pl-location').value.trim();
-  if (!name) { document.getElementById('pl-name').focus(); return; }
-  if (!location) { document.getElementById('pl-location').focus(); return; }
-  const fields = {
-    name,
-    location,
-    type: document.getElementById('pl-type').value,
-    status: planStatus,
-    visitDate: planStatus === 'upcoming' ? (document.getElementById('pl-date').value || null) : null,
-    notes: document.getElementById('pl-notes').value.trim(),
-  };
-
-  setPlanSaving(true);
   let plan = editingPlan;
   if (plan) {
     Object.assign(plan, fields);
@@ -3782,13 +3847,42 @@ document.getElementById('planSubmit').addEventListener('click', async () => {
     plans.push(plan);
   }
   await savePlan(plan);
-  closePlanModal();
+  const drawerShowsIt = _drawerVenueRef === plan && document.getElementById('drawer').classList.contains('open');
+  closeAddVenueModal();
+  watchEnrichment(plan);
 
   // Show it where it landed
   state.listCategory = 'plans';
   if (state.tab !== 'list') document.querySelector('[data-tab="list"]').click();
   applyFilters(true);
-});
+  if (drawerShowsIt) openDrawer(plan); // edited from its drawer: show the changes
+}
+
+// A newly added venue or plan is enriched by functions/index.js a few seconds after
+// it's saved. Listen for that once, so the details appear without a reload.
+const ENRICH_WAIT_MS = 3 * 60 * 1000;
+function watchEnrichment(item) {
+  if (!db || !item._firestoreId || item.enriched) return;
+  let unsubscribe = null, done = false;
+  const finish = () => { done = true; clearTimeout(timer); if (unsubscribe) unsubscribe(); };
+  const timer = setTimeout(finish, ENRICH_WAIT_MS);
+  unsubscribe = db.collection('venues').doc(item._firestoreId).onSnapshot(snap => {
+    if (done) return;
+    const data = snap.exists ? snap.data() : null;
+    if (!data) { finish(); return; } // deleted, or rated and replaced by a venue
+    if (!data.enriched) return;
+    finish();
+    Object.assign(item, enrichmentOf(data));
+    if (isPlanDoc(item)) savePlansCache(); else saveLocalCache();
+    applyFilters(true);
+    // Refresh its drawer if open, unless its pin is being moved
+    if (_drawerVenueRef === item && !locEdit && document.getElementById('drawer').classList.contains('open')) openDrawer(item);
+  }, err => {
+    finish();
+    console.warn('[Venue Explorer] Enrichment watch failed:', err);
+  });
+  if (done) unsubscribe();
+}
 
 // ── AI VENUE SEARCH ──
 (function() {

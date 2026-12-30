@@ -82,7 +82,8 @@ const scoreOn100 = (v, score) => {
   if (v.scoreScale === 100 || score === null || score === undefined || score === '' || !isFinite(n)) return score;
   return Math.round(n * 100) / 10;
 };
-// Upcoming bookings and wish list entries live in `venues` too, but haven't been visited or rated
+// Upcoming bookings and wish list entries live in `venues` too, but haven't been visited
+// or rated: they are enriched like venues, but kept out of recommendations
 const isPlan = (v) => v.status === 'upcoming' || v.status === 'wishlist';
 const enrichmentPromptFor = (venue) =>
   (isHotelType(venue.type) ? HOTEL_ENRICHMENT_PROMPT : ENRICHMENT_PROMPT)(venue.name, venue.type, venue.location);
@@ -93,8 +94,9 @@ exports.enrichVenueOnCreate = onDocumentCreated('venues/{venueId}', async (event
   if (!snap) return null;
 
   const venue = snap.data();
-  if (venue.source !== 'user') return null;
-  if (venue.enriched || isPlan(venue)) return null;
+  // Venues added in the app, and upcoming / wish list places (source 'plan')
+  if (venue.source !== 'user' && !isPlan(venue)) return null;
+  if (venue.enriched) return null;
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
